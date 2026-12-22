@@ -315,6 +315,13 @@ Pick up at milestone 2. Notes for it:
 - Port by copying `app.js`, `extras.js`, `coach.js`, `motion.js` into `public/` and replacing the two-profile parts listed in PLAN.md. Leave partner-only features (partner mode, shared timer, couple chat) out until milestone 4 turns them into friends features.
 - `showHome()` in `auth.js` is a placeholder to replace.
 
+## Limbs, contact and tips (22 Dec 2026, v21; couple app v24)
+
+- The owner saw thighs and shins rolling on their own in v20 (leg extension, lying leg curl). The v20 check had only looked at the upper arms. The knee is now a true hinge in `person3d.js`, and every limb is measured in every frame.
+- Six reviewers compared all 226 movements with the guides again. About 90 were reworked: bars that stopped short of the chest, backs off their pads, hands hovering over thighs, footrests at the wrong angle, weight stacks that did not rise, and the wrong side lit on one-sided moves.
+- Every written form tip was checked against published guides and the wrong ones rewritten, in both apps. Tips already saved in a routine are swapped on load (`TIP_FIX` in `library.js`). `unit-plan.py` checks that every exercise has tips.
+- The test pictures now use the app's own framing (`frameFor` in `cam.js`), and the framing keeps the whole head in view.
+
 ## Form fixes and screen fixes (22 Dec 2026, v20)
 
 - The owner found clipping and wrong form in v19 (barbell row, dumbbell row, trap bar, back squat arm, dumbbells behind the body in the dumbbell squat). The v19 check had skipped the legs and clothes. Since then every movement was compared with published guides (`figures3d/FORM.md`) and redone where it differed: 226 movements, both people.
