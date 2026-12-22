@@ -49,7 +49,7 @@ const todayIdx = () => { const g = new Date().getDay(); return g >= 1 && g <= 5 
 let now = new Date(), curWeek = weekKeyOf(now);
 let cur = todayIdx();
 let tab = 'workout';
-const fmtSet = (timed, s) => timed ? (s.r >= 120 ? Math.round(s.r / 60) + ' min' : s.r + 's') + (s.w ? ' @' + s.w : '') : `${s.w || 'BW'}×${s.r}` + (s.r2 != null ? ` + ${s.w2 || 'BW'}×${s.r2}` : '');
+const fmtSet = (timed, s) => esc(timed ? (s.r >= 120 ? Math.round(s.r / 60) + ' min' : s.r + 's') + (s.w ? ' @' + s.w : '') : `${s.w || 'BW'}×${s.r}` + (s.r2 != null ? ` + ${s.w2 || 'BW'}×${s.r2}` : ''));
 /* supersets: "Bicep Curls + Tricep Pushdowns" → two halves, each with its own weight and reps */
 const ssParts = n => { const a = String(n || '').split(' + '); return a.length === 2 ? a.map(x => x.trim()) : null; };
 const SS_GUESS = [[/pushdown/i, 'pushdown'], [/skull/i, 'skull'], [/overhead.*ext|tricep ext/i, 'ohext'], [/kickback/i, 'cablekick'], [/curl/i, 'curl'], [/dip/i, 'dip'], [/overhead (db )?press|standing.*press/i, 'ohp'], [/shoulder press|db press/i, 'seatedpress'], [/frog pump|bridge/i, 'bridge'], [/lateral raise/i, 'latraise'], [/row/i, 'row']];
@@ -234,7 +234,7 @@ function renderWorkout() {
   const todayIdx = (() => { const g = new Date().getDay(); return g >= 1 && g <= 5 ? g - 1 : -1; })();
   $('days').innerHTML = DAYS.map((d, i) => {
     const date = addDays(parseDk(curWeek), i);
-    return `<button class="${i === cur ? 'on' : ''} ${i === todayIdx ? 'today' : ''}" data-day="${i}">${dayDone(curWeek, i) ? '<span class="dot"></span>' : ''}${d.d}<small>${date.getDate()} · ${d.title.split(' ')[0]}</small></button>`;
+    return `<button class="${i === cur ? 'on' : ''} ${i === todayIdx ? 'today' : ''}" data-day="${i}">${dayDone(curWeek, i) ? '<span class="dot"></span>' : ''}${esc(d.d)}<small>${date.getDate()} · ${esc(String(d.title).split(' ')[0])}</small></button>`;
   }).join('');
   const done = DAYS.filter((_, i) => dayDone(curWeek, i)).length;
   $('weekline').textContent = `This week: ${done} / ${DAYS.length} days complete${isDeload(curWeek) ? ' · 🧘 deload' : ''}`;
@@ -279,7 +279,7 @@ function renderWorkout() {
     return `<div class="card ${done >= sl.sets ? 'done' : ''} ${jdone ? 'justdone' : ''}" style="--i:${si}">
       <div class="top"><div class="info"><div class="num">EXERCISE ${si + 1}${sl.bonus ? ' · BONUS' : ''}${S.settings.swaps[slotKey(cur, si)] ? ' · SWAPPED' : ''}</div>
        <div class="name">${esc(ex.n)}</div>
-       <div class="meta"><span><b>${sl.sets} × ${sl.reps}</b></span><span>Rest ${fmtT(prefOf(id).rest || sl.rest)}${prefOf(id).rest ? ' ★' : ''}</span><span>Tempo ${P[ex.pat].tempo.join('-')}</span></div></div>
+       <div class="meta"><span><b>${esc(sl.sets)} × ${esc(sl.reps)}</b></span><span>Rest ${fmtT(prefOf(id).rest || sl.rest)}${prefOf(id).rest ? ' ★' : ''}</span><span>Tempo ${P[ex.pat].tempo.join('-')}</span></div></div>
        <button class="thumb" data-form="${si}"><div data-anim="${ss ? ssPat(ss[0], ex.pat) + '|' + ssPat(ss[1], ex.pat) : ex.pat}"></div><div class="lbl">FORM</div></button></div>
       <div class="chips"><button class="chip acc" data-pace="${si}">▶ ${sl.time ? 'Start timer' : 'Pace set'}</button><button class="chip" data-swap="${si}">↻ Swap</button><button class="chip" data-exhist="${si}">📈 Progress</button>${extraChips(sl, ex, si)}</div>
       <div class="target">🎯 Target <input inputmode="decimal" data-tgt="${si}" value="${esc(tgt)}" placeholder="—"> ${unit()}${sug}</div>
@@ -516,7 +516,7 @@ function renderWeeks() {
       const exs = Object.values(W[di]).filter(x => (x.sets || []).some(Boolean)); if (!exs.length) return '';
       const ts = exs.flatMap(x => x.sets.filter(Boolean).map(s => s.t)).filter(Boolean);
       const when = ts.length ? fmtD(new Date(Math.min(...ts)), { weekday: 'short', month: 'short', day: 'numeric' }) : '';
-      return `<div class="wday"><div class="dh">${DAYS[di] ? DAYS[di].d + ' · ' + DAYS[di].title : 'Day ' + (di + 1)} <span>· done ${when}</span></div>` +
+      return `<div class="wday"><div class="dh">${esc(DAYS[di] ? DAYS[di].d + ' · ' + DAYS[di].title : 'Day ' + (di + 1))} <span>· done ${when}</span></div>` +
         exs.map(x => `<div class="wex"><b>${esc(x.n)}</b><span>${x.sets.filter(Boolean).map(s => fmtSet(x.timed, s)).join(', ')}</span></div>`).join('') + `</div>`;
     }).join('');
     return `<div class="wk ${idx === 0 ? 'open' : ''}"><button data-wk>
@@ -556,7 +556,7 @@ async function renderBody() {
   h += `<div class="card"><h3>Weight trend</h3>
     <div class="stats"><div class="stat"><b>${last ? last.y : '—'}</b><span>Current ${unit()}</span></div><div class="stat"><b>${sg(dlt(last, ago30))}</b><span>30 days</span></div><div class="stat"><b>${sg(dlt(last, first))}</b><span>Since start</span></div></div>
     ${pts.length ? lineChart(pts, { title: `Bodyweight (${unit()})` }) : '<div class="muted">Log your weight a few times a week (same time, ideally in the morning) to see a trend.</div>'}
-    ${list.length ? `<div style="margin-top:8px">${list.slice().reverse().slice(0, 12).map(d => { const b = S.body[d]; return `<div class="hrow"><span>${fmtD(parseDk(d), { weekday: 'short', month: 'short', day: 'numeric', year: '2-digit' })}</span><b>${b.w} ${unit()}${b.waist ? ` · W ${b.waist}"` : ''}${b.hips ? ` · H ${b.hips}"` : ''}${b.bf ? ` · ${b.bf}%` : ''}</b><button class="x" data-bdel="${d}">✕</button></div>${b.note ? `<div class="muted" style="font-size:12px;margin:-4px 0 6px 2px">${esc(b.note)}</div>` : ''}`; }).join('')}${list.length > 12 ? `<div class="muted" style="font-size:12px;padding-top:6px">+ ${list.length - 12} older entries (all included in export)</div>` : ''}</div>` : ''}
+    ${list.length ? `<div style="margin-top:8px">${list.slice().reverse().slice(0, 12).map(d => { const b = S.body[d]; return `<div class="hrow"><span>${fmtD(parseDk(d), { weekday: 'short', month: 'short', day: 'numeric', year: '2-digit' })}</span><b>${esc(b.w)} ${unit()}${b.waist ? ` · W ${esc(b.waist)}"` : ''}${b.hips ? ` · H ${esc(b.hips)}"` : ''}${b.bf ? ` · ${esc(b.bf)}%` : ''}</b><button class="x" data-bdel="${esc(d)}">✕</button></div>${b.note ? `<div class="muted" style="font-size:12px;margin:-4px 0 6px 2px">${esc(b.note)}</div>` : ''}`; }).join('')}${list.length > 12 ? `<div class="muted" style="font-size:12px;padding-top:6px">+ ${list.length - 12} older entries (all included in export)</div>` : ''}</div>` : ''}
   </div>`;
   h += measureCard();
   // photos
@@ -696,7 +696,7 @@ const csvCell = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.re
 const csv = rows => rows.map(r => r.map(csvCell).join(',')).join('\n');
 const stamp = () => dk(new Date());
 let JSZipP = null;
-const loadJSZip = () => JSZipP = JSZipP || new Promise((res, rej) => { if (window.JSZip) return res(window.JSZip); const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; s.onload = () => res(window.JSZip); s.onerror = () => { JSZipP = null; rej(); }; document.head.appendChild(s); });
+const loadJSZip = () => JSZipP = JSZipP || new Promise((res, rej) => { if (window.JSZip) return res(window.JSZip); const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; s.integrity = 'sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG'; s.crossOrigin = 'anonymous'; s.onload = () => res(window.JSZip); s.onerror = () => { JSZipP = null; rej(); }; document.head.appendChild(s); });
 async function doExport(kind) {
   if (kind === 'json') { download(`gym-${PROF}-backup-${stamp()}.json`, new Blob([JSON.stringify({ exported: new Date().toISOString(), app: 'gym-routine', profile: PROF, ...S }, null, 1)], { type: 'application/json' })); }
   if (kind === 'sets') {
@@ -731,7 +731,7 @@ $('importInput').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     const d = JSON.parse(await f.text()); if (!d || d.v !== 2 || !d.logs) throw 0;
-    S = merge(S, d); save(); renderAll(); toast('✅ Backup imported and merged');
+    S = merge(S, cleanBackup(d)); save(); renderAll(); toast('✅ Backup imported and merged');
   } catch (err) { toast('That file isn\'t a Gym backup'); }
 });
 
@@ -812,6 +812,21 @@ async function syncPhotos(prof, uid, cl) {
     if (!error) { meta.path = path; meta.up = true; changed = true; }
   }
   if (changed) writeState(prof, prof === PROF ? S : st);
+}
+/* data from outside this phone's own typing (the other person's shared numbers, an imported file): no markup characters and no
+   odd keys, so it can't become code on whichever screen it ends up on. Text is still esc()'d where it is shown. */
+function scrub(v, depth = 0) {
+  if (typeof v === 'string') return v.replace(/</g, '‹').replace(/>/g, '›').replace(/"/g, '”');
+  if (!v || typeof v !== 'object') return v;
+  if (depth > 12) return null;
+  if (Array.isArray(v)) return v.map(x => scrub(x, depth + 1));
+  const o = {}; for (const k of Object.keys(v)) if (!/^(__proto__|constructor|prototype)$/.test(k)) o[scrub(k)] = scrub(v[k], depth + 1);
+  return o;
+}
+function cleanBackup(d) {
+  d = scrub(d); const day = /^\d{4}-\d{2}-\d{2}$/, obj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+  const keep = (o, re) => Object.fromEntries(Object.entries(obj(o) ? o : {}).filter(([k, v]) => re.test(k) && obj(v)));
+  return { ...d, logs: keep(d.logs, day), body: keep(d.body, day), fuel: keep(d.fuel, day), photos: keep(d.photos, /^\d{4}-\d{2}$/), settings: obj(d.settings) ? d.settings : {} };
 }
 /* merge two states: newest wins per exercise-session, per body entry, per photo slot, settings as a block */
 function merge(a, b) {

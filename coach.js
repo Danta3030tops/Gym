@@ -254,8 +254,11 @@ const CH_TYPES = {
   sets: { t: 'Most sets', d: () => 'Most sets logged this week wins', icon: '🏋️' },
   prs: { t: 'PR race', d: () => 'Most PRs this week wins', icon: '🏆' }
 };
+/* the other phone wrote it: a known type, a number, short text and a date that isn't in the future, or it is ignored */
+const chClean = c => !c || typeof c !== 'object' || !Object.hasOwn(CH_TYPES, String(c.type)) ? null
+  : { type: String(c.type), n: c.type === 'team' ? Math.max(1, Math.min(7, Math.round(+c.n) || 4)) : null, stake: String(c.stake || '').slice(0, 60), u: Math.min(+c.u || 0, Date.now()), by: PROFILES[c.by] ? c.by : undefined, since: +c.since || 0, off: !!c.off };
 function activeChallenge(pt) {
-  const mine = S.settings.challenge || null, theirs = pt && pt.ch || null;
+  const mine = S.settings.challenge && Object.hasOwn(CH_TYPES, String(S.settings.challenge.type)) ? S.settings.challenge : null, theirs = chClean(pt && pt.ch);
   const c = !mine ? theirs : !theirs ? mine : (theirs.u || 0) > (mine.u || 0) ? theirs : mine;
   if (c && c !== mine) { S.settings.challenge = c; touchSettings(); }
   return c && !c.off ? c : null;

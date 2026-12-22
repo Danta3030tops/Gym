@@ -362,7 +362,7 @@ function freshen(sm) { // a summary computed earlier: zero out counters from a p
 function partnerSummary() {
   const o = other(); let local = null, cloud = null;
   try { const raw = localStorage.getItem('gym.v2.' + o); if (raw) { const st = readState(o); if (trainedDates(st).size) local = summaryOf(st, o); } } catch (e) { }
-  try { cloud = freshen((JSON.parse(localStorage.getItem('gym.pub') || '{}'))[o]); } catch (e) { }
+  try { cloud = freshen(scrub(JSON.parse(localStorage.getItem('gym.pub') || '{}'))[o]); } catch (e) { }
   if (local && cloud) return (cloud.lastT >= local.lastT) ? cloud : local;
   return local || cloud;
 }
@@ -875,7 +875,7 @@ document.addEventListener('change', e => {
 /* =====================================================================
    LIVE: realtime partner activity (Supabase Realtime + polling fallback)
    ===================================================================== */
-const LIVE = (() => { try { return JSON.parse(localStorage.getItem('gym.pub') || '{}'); } catch (e) { return {}; } })();
+const LIVE = (() => { try { return scrub(JSON.parse(localStorage.getItem('gym.pub') || '{}')); } catch (e) { return {}; } })();
 let rtCh = null, rtCl = null, rtStatus = 'off', flashNext = false, pulseT = null, lastHype = 0, pollTick = 0;
 const isFresh = t => !!t && Date.now() - t < 10 * 60e3;
 const fmtSec = r => r >= 120 ? Math.round(r / 60) + ' min' : r + 's';
@@ -890,7 +890,7 @@ function shareable(sm, prof, st) {
 }
 function onLive(row) {
   if (!row || !row.profile || !row.data || !PROFILES[row.profile]) return;
-  const p = row.profile, nw = row.data, old = LIVE[p];
+  const p = row.profile, nw = scrub(row.data), old = LIVE[p]; // written by the other phone: clean it before it is shown or kept
   if (old && (old.at || 0) > (nw.at || 0)) return;
   LIVE[p] = nw;
   if (nw.session) sessIngest(nw.session);
