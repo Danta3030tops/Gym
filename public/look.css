@@ -93,7 +93,7 @@ button:focus-visible{outline:3px solid var(--txt);outline-offset:2px}#top button
 .name{font-size:24px;font-weight:700;letter-spacing:-.015em;line-height:1.15;margin:2px 0 0;text-wrap:balance}
 .meta{display:block;margin-top:6px;font-size:16px;line-height:1.4;color:var(--mut)}
 .thumb,html[data-mode] .thumb,html[data-mode] .bigfig,html[data-mode] .chart,html[data-mode] .hist{background:none;border-radius:16px}
-.card.ex .thumb{width:86px;height:86px;margin:-4px -4px 0 0}
+.card.ex .thumb{width:124px;height:124px;margin:-10px -10px -12px -6px}
 .bigfig,html[data-mode] .bigfig,.opt .thumb,.drow .thumb,html[data-mode] .chart,html[data-mode] .hist{background:var(--fill)}
 .hint{margin-top:8px}.hint .sug{font-size:15px;line-height:1.35;color:var(--mut)}.hint .sug.up{color:var(--acc2);font-weight:600}
 .sets{margin-top:8px}
@@ -219,3 +219,12 @@ html[data-mode] nav .navpill{top:-1px;height:4px;background:none;border-radius:0
 .bodymap .l4,.mmleg .l4,.mmleg i.l4{fill:color-mix(in srgb,var(--acc) 68%,var(--txt));background:color-mix(in srgb,var(--acc) 68%,var(--txt))}.bodymap .l4{background:none}
 .tstats>div{border-radius:14px;padding:12px 6px}
 .tstats span{display:block;line-height:1.25}
+
+/* ---------- the 3D people (body.js) ---------- */
+[data-anim] canvas,.pfig canvas,.wufig canvas,[data-side] canvas{display:block;width:100%;height:100%}
+.bigfig,html[data-mode] .bigfig{height:min(46vh,380px);touch-action:pan-y;cursor:grab}
+.pfig,.wufig{touch-action:pan-y}
+.card.ex .thumb canvas,.pfig canvas,.wufig canvas,[data-side] canvas{-webkit-mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000)}
+.body3{display:grid;grid-template-columns:1fr 1fr;gap:4px;max-width:430px;margin:0 auto}
+.body3 figure{margin:0;text-align:center}.body3 [data-side]{aspect-ratio:.60;cursor:pointer}
+.body3 figcaption{font-size:13px;color:var(--mut);margin-top:2px}

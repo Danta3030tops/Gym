@@ -307,7 +307,7 @@ const wuDone = () => localStorage.getItem('gymp.wu.' + uid() + '.' + dk(new Date
 function warmupSheet() {
   const plan = warmupPlan(cur), tot = Math.round((plan.reduce((a, d) => a + d.sec, 0) + (plan.length - 1) * 8) / 60 * 10) / 10;
   openSheet(`<h3>Warm-up for ${esc(DAYS[cur].title)}</h3><div class="sub">${plan.length} moves · about ${Math.round(tot)} minutes · picked for today's muscles</div>
-    <div class="wulist">${plan.map((d, i) => `<div class="wuitem"><div class="thumb"><div data-anim="${P[d.k] ? d.k : 'jack'}"></div></div><div><b>${i + 1}. ${d.n}</b><span>${d.sec}s · ${d.cue}</span></div></div>`).join('')}</div>
+    <div class="wulist">${plan.map((d, i) => `<div class="wuitem"><div class="thumb"><div ${figAttr(P[d.k] ? d.k : 'jack', d.n)}></div></div><div><b>${i + 1}. ${d.n}</b><span>${d.sec}s · ${d.cue}</span></div></div>`).join('')}</div>
     <button class="btn acc" style="width:100%;margin-top:12px" data-wustart>▶ Start warm-up</button>`);
 }
 function wuStart() {
@@ -324,7 +324,7 @@ function wuTick(now) {
   if (!WU) return; if (WU.paused) { WU.t0 += now - (WU.pn || now); WU.pn = now; requestAnimationFrame(wuTick); return; } WU.pn = now;
   const d = WU.plan[WU.i], dur = WU.phase === 'ready' ? (WU.i ? 8 : 5) : d.sec, e = (now - WU.t0) / 1000, left = Math.max(0, dur - e);
   $('wuName').textContent = (WU.phase === 'ready' ? 'Up next: ' : '') + d.n; $('wuCue').textContent = d.cue;
-  $('wuFig').innerHTML = svgWrap(figure(P[d.k] ? d.k : 'jack', WU.phase === 'ready' ? 0 : loopT(P[d.k] ? d.k : 'jack', e * 1000)));
+  { const k = P[d.k] ? d.k : 'jack', go = WU.phase !== 'ready', ms = e * 1000; showFig($('wuFig'), k, go ? loopT(k, ms) : 0, d.n, !go || loopUp(k, ms), go ? ms : null); }
   $('wuT').textContent = Math.ceil(left); $('wuLab').textContent = WU.phase === 'ready' ? 'Get ready' : 'Go';
   const C = 2 * Math.PI * 52, a = $('wuArc'); a.style.strokeDasharray = C; a.style.strokeDashoffset = C * (left / dur);
   $('wu').classList.toggle('rdy', WU.phase === 'ready');

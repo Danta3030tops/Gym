@@ -26,7 +26,7 @@ const firstName = () => String(ME.display_name || ME.username).trim().split(/\s+
 const PROFILES = { me: { get name() { return ME.display_name || ME.username; }, get label() { return firstName() + '’s'; }, get mono() { return initials(this.name); }, get days() { return ROUTINE || []; }, get th() { return TH; }, get thL() { return TH; }, tagline: '' } };
 let DAYS = [];
 const uid = () => session.user.id;
-const appOff = () => !session || !ME || document.body.classList.contains('out'); // signed out, or still in sign-in / setup
+const appOff = () => typeof session === 'undefined' || !session || !ME || document.body.classList.contains('out'); // signed out, or still in sign-in / setup
 const LWS = () => 'gymp.lastWeekSeen.' + uid();
 /* the week is the person's own training days: each routine day has wd, 1 = Monday … 7 = Sunday */
 const wdOf = d => (d.getDay() + 6) % 7 + 1;
@@ -187,17 +187,21 @@ function figure(pat, t) {
 }
 const svgWrap = inner => `<svg viewBox="0 -14 120 132" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
 function loopT(pat, ms) { const [a, h, b] = P[pat].tempo.map(x => x * .8); const tot = a + h + b + .5, s = (ms / 1000) % tot; if (s < a) return s / a; if (s < a + h) return 1; if (s < a + h + b) return 1 - (s - a - h) / b; return 0; }
+/* every place that shows an exercise goes through here; body.js swaps in the 3D person. name: the exercise, so the gear matches it */
+let showFig = (el, pat, t) => { el.innerHTML = svgWrap(figure(pat, t)); };
+const figAttr = (pat, name) => `data-anim="${/ \+ /.test(name || '') && !pat.includes('|') ? ssPat(name.split(' + ')[0], pat) : pat}" data-fn="${esc(name || '')}"`, loopUp = (pat, ms) => { const [a, h, b] = P[pat].tempo.map(x => x * .8); return (ms / 1000) % (a + h + b + .5) < a + h; };
 let lastFrame = 0;
 function anim(ms) {
   if (ms - lastFrame > 40 && !document.hidden && !$('pacer').classList.contains('show')) { // the pacer covers the list and draws its own figure
     lastFrame = ms;
     // measure every figure first, then draw: mixing the two forced a full layout per figure, per frame
     const vis = [];
-    for (const el of document.querySelectorAll('[data-anim]')) { const r = el.getBoundingClientRect(); if (r.width && r.bottom > 0 && r.top < innerHeight) vis.push(el); }
+    for (const el of document.querySelectorAll('[data-anim]')) { const r = el.getBoundingClientRect(); if (r.width && r.bottom > 0 && r.top < innerHeight) { el.__w = el.clientWidth; el.__h = el.clientHeight; vis.push(el); } }
     for (const el of vis) {
-      let pat = el.dataset.anim;
-      if (pat.includes('|')) { const [a, b] = pat.split('|'), cyc = P[a].tempo.reduce((x, y) => x + y * .8, 0) + .5, n = Math.floor(ms / 1000 / cyc / 2); pat = n % 2 ? b : a; el.dataset.half = n % 2 ? 'B' : 'A'; }
-      if (P[pat]) el.innerHTML = svgWrap(figure(pat, loopT(pat, ms)));
+      let pat = el.dataset.anim, name = el.dataset.fn || '';
+      if (pat.includes('|')) { const [a, b] = pat.split('|'), cyc = P[a].tempo.reduce((x, y) => x + y * .8, 0) + .5, n = Math.floor(ms / 1000 / cyc / 2); pat = n % 2 ? b : a; name = name.split('|')[n % 2] || name; el.dataset.half = n % 2 ? 'B' : 'A'; }
+      const still = !!el.closest('.opt,.drow,.wuitem'); // small pictures in a list stand still
+      if (P[pat]) showFig(el, pat, loopT(pat, ms), name, loopUp(pat, ms), ms, still);
     }
   }
   requestAnimationFrame(anim);
@@ -282,7 +286,7 @@ function renderWorkout() {
     return `<div class="card ex ${si === foc ? 'foc' : ''} ${done >= sl.sets ? 'done' : ''}" data-ex="${si}">
       <div class="top"><div class="info"><div class="name">${esc(ex.n)}</div>
        <div class="meta">${safeN(sl.sets)} set${sl.sets === 1 ? '' : 's'} of ${reps}<br>Rest ${fmtT(pref || sl.rest)}${pref ? ' (yours)' : ''}${extra ? `, ${extra}` : ''}</div></div>
-       <button class="thumb" data-form="${si}" aria-label="Form tips for ${esc(ex.n)}"><div data-anim="${ss ? ssPat(ss[0], ex.pat) + '|' + ssPat(ss[1], ex.pat) : ex.pat}"></div></button></div>
+       <button class="thumb" data-form="${si}" aria-label="Form tips for ${esc(ex.n)}"><div ${ss ? figAttr(ssPat(ss[0], ex.pat) + '|' + ssPat(ss[1], ex.pat), ss.join('|')) : figAttr(ex.pat, ex.n)}></div></button></div>
       ${sug ? `<div class="hint">${sug}</div>` : ''}
       <div class="sets">${ss ? `<div class="sslegend"><span><b class="sstag">A</b>${esc(ss[0])}</span><span><b class="sstag b">B</b>${esc(ss[1])}</span></div>` : ''}<div class="sethdr ${ss ? 'ss' : ''}"><span>Set</span><span>Weight, ${unit()}</span><span>${sl.time ? 'Seconds' : 'Reps'}</span><span></span></div>${rows}</div>
       ${noteHtml(si, id, last)}
@@ -377,7 +381,7 @@ $('ov').onclick = closeSheet; $('sx').onclick = closeSheet;
 
 function formSheet(si) {
   const ex = exOf(cur, si), pt = P[ex.pat];
-  openSheet(`<h3>${esc(ex.n)}</h3><div class="sub">Form guide · the figure moves at the rep tempo</div><div class="bigfig" data-anim="${ex.pat}"></div><ul class="cues">${ex.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul><div class="tempo">Tempo ${pt.tempo.join('-')}: ${pt.ph[0]} ${pt.tempo[0]}s${pt.tempo[1] ? ` · ${pt.ph[1]} ${pt.tempo[1]}s` : ''} · ${pt.ph[2]} ${pt.tempo[2]}s</div>`);
+  openSheet(`<h3>${esc(ex.n)}</h3><div class="sub">Moves at the rep tempo. Drag to turn.</div><div class="bigfig" ${figAttr(ex.pat, ex.n)}></div><ul class="cues">${ex.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul><div class="tempo">Tempo ${pt.tempo.join('-')}: ${pt.ph[0]} ${pt.tempo[0]}s${pt.tempo[1] ? ` · ${pt.ph[1]} ${pt.tempo[1]}s` : ''} · ${pt.ph[2]} ${pt.tempo[2]}s</div>`);
 }
 function lineChart(pts, opts = {}) {
   // pts: [{x:Date ms, y:number, label}]
@@ -432,12 +436,12 @@ function pace(nowMs) {
   const e = (nowMs - PC.start) / 1000;
   if (e < 0) {
     const c = Math.ceil(-e); el.className = 'phase'; el.textContent = 'Get ready · ' + c; pb.style.width = ((3 + e) / 3 * 100) + '%';
-    fig.innerHTML = svgWrap(figure(PC.pat, 0)); rp.innerHTML = (PC.time || 0) + tgtTxt;
+    showFig(fig, PC.pat, 0, PC.ex.n, true); rp.innerHTML = (PC.time || 0) + tgtTxt;
     if (PC.last !== 'c' + c) { PC.last = 'c' + c; beep(520, .08, .2); pvSay(String(c), true); }
     requestAnimationFrame(pace); return;
   }
   if (PC.time) {
-    const left = PC.time - e; fig.innerHTML = svgWrap(figure(PC.pat, loopT(PC.pat, e * 1000)));
+    const left = PC.time - e; showFig(fig, PC.pat, loopT(PC.pat, e * 1000), PC.ex.n, loopUp(PC.pat, e * 1000), e * 1000);
     el.className = 'phase hold'; el.textContent = 'HOLD STRONG'; pb.style.width = (e / PC.time * 100) + '%'; rp.innerHTML = Math.ceil(Math.max(0, left)) + tgtTxt;
     if (PC.lastSay !== 'go') { PC.lastSay = 'go'; pvSay('Hold', true); }
     const lc = Math.ceil(left); if ([30, 20, 10].includes(lc) && PC.lastSay !== 'v' + lc && PC.time > lc) { PC.lastSay = 'v' + lc; pvSay(lc + ' seconds'); }
@@ -453,7 +457,7 @@ function pace(nowMs) {
   else { t = 1 - (s - a - h) / b; ph = P[PC.pat].ph[2]; cls = 'phase up'; frac = (s - a - h) / b; }
   const key = rep + ph; if (PC.last !== key) { PC.last = key; if (ph === P[PC.pat].ph[0]) beep(880, .1, .25); else beep(cls === 'phase hold' ? 600 : 740, .07, .18); pvRep(rep, ph, cls); }
   el.className = cls; el.textContent = ph.toUpperCase(); pb.style.width = (frac * 100) + '%';
-  fig.innerHTML = svgWrap(figure(PC.pat, t)); rp.innerHTML = rep + tgtTxt;
+  showFig(fig, PC.pat, t, PC.ex.n, cls !== 'phase up'); rp.innerHTML = rep + tgtTxt;
   requestAnimationFrame(pace);
 }
 
@@ -665,6 +669,7 @@ function renderMore() {
   h += `<div class="card"><h3>Settings</h3>
     <div class="hrow"><span>Appearance</span><div class="row">${[['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']].map(([k, l]) => `<button class="chip ${appearance === k ? 'on' : ''}" data-appear="${k}">${l}</button>`).join('')}</div></div>
     <div class="hrow" style="flex-wrap:wrap"><span>Color</span><div class="swatches" id="accPick" style="gap:10px">${ACCENTS.map(([c, n]) => `<button class="sw ${c === ME.color ? 'on' : ''}" data-accent="${c}" style="--c:${accShow(c)}" aria-label="${n}" aria-pressed="${c === ME.color}"></button>`).join('')}</div></div>
+    <div class="hrow"><span>Exercise figure</span><div class="row">${[['a', 'Man'], ['b', 'Woman']].map(([k, l]) => `<button class="chip ${typeof BODY !== 'undefined' && BODY.who() === k ? 'on' : ''}" data-figw="${k}">${l}</button>`).join('')}</div></div>
     <div class="hrow"><span>Weight unit</span><div class="row"><button class="chip ${unit() === 'lb' ? 'on' : ''}" data-unit="lb">LB</button><button class="chip ${unit() === 'kg' ? 'on' : ''}" data-unit="kg">KG</button></div></div>
     <div class="hrow"><span>Caffeine: keep the screen awake while the app is open${cafState === 'video' ? ' <small class="muted">(backup mode)</small>' : cafState === 'failed' ? ' <small class="muted">(not supported here)</small>' : ''}</span><button class="chip ${cafOn() ? 'on' : ''}" id="wakeT">${cafOn() ? 'On' : 'Off'}</button></div>
     <div class="hrow"><span>Rep pacer speed</span><div class="row"><b>${Math.round(100 / S.settings.tempoScale)}%</b><button class="chip" id="tReset">Reset</button></div></div>

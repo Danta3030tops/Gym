@@ -99,12 +99,12 @@ const doneToday = ex => setsOf(curWeek, cur, exId(ex)).some(x => x && x.t);
 function removeSheet() {
   const D = DAYS[cur];
   openSheet(`<h3>Remove which one?</h3><div class="sub">Tap an exercise to take it off ${esc(D.title)}. It stays off this day each week until you add it back with +.</div>
-    ${D.slots.map((sl, si) => { const ex = exOf(cur, si); return `<button class="opt" data-exrm="${sl.k}"><div class="thumb"><div data-anim="${ex.pat}"></div></div><div class="ot">${sl.bonus ? '<div class="cur">BONUS</div>' : doneToday(ex) ? '<div class="cur">ALREADY LOGGED</div>' : ''}<b>${esc(ex.n)}</b><span>${sl.sets} × ${esc(String(sl.reps))}</span></div><span class="exrmx">✕</span></button>`; }).join('')}`);
+    ${D.slots.map((sl, si) => { const ex = exOf(cur, si); return `<button class="opt" data-exrm="${sl.k}"><div class="thumb"><div ${figAttr(ex.pat, ex.n)}></div></div><div class="ot">${sl.bonus ? '<div class="cur">BONUS</div>' : doneToday(ex) ? '<div class="cur">ALREADY LOGGED</div>' : ''}<b>${esc(ex.n)}</b><span>${sl.sets} × ${esc(String(sl.reps))}</span></div><span class="exrmx">✕</span></button>`; }).join('')}`);
 }
 function addSheet() {
   const D = DAYS[cur], R = baseRoutine()[cur];
   openSheet(`<h3>Add an exercise</h3><div class="sub">Bring back one you removed, or let the app pick a bonus for ${esc(D.title)}.</div>
-    ${D.skipped.map(k => { const sl = R.slots[k], ex = exOfSlot(sl, S.settings.swaps[cur + '-' + k]); return `<button class="opt" data-exadd="${k}"><div class="thumb"><div data-anim="${ex.pat}"></div></div><div class="ot"><div class="cur">REMOVED</div><b>${esc(ex.n)}</b><span>${sl.sets} × ${esc(String(sl.reps))}</span></div><span class="exrmx add">+</span></button>`; }).join('')}
+    ${D.skipped.map(k => { const sl = R.slots[k], ex = exOfSlot(sl, S.settings.swaps[cur + '-' + k]); return `<button class="opt" data-exadd="${k}"><div class="thumb"><div ${figAttr(ex.pat, ex.n)}></div></div><div class="ot"><div class="cur">REMOVED</div><b>${esc(ex.n)}</b><span>${sl.sets} × ${esc(String(sl.reps))}</span></div><span class="exrmx add">+</span></button>`; }).join('')}
     <button class="opt" data-exadd="bonus"><div class="thumb exbonus">🎲</div><div class="ot"><b>Bonus exercise</b><span>Picked for the muscles you train today</span></div><span class="exrmx add">+</span></button>`);
 }
 document.addEventListener('click', e => { if (appOff()) return;
@@ -719,7 +719,7 @@ function moreExtras() {
 Object.assign(PAT_NAMES, { legext: 'Leg extension', pushup: 'Push-up', inclinepress: 'Incline press', seatedpress: 'Seated shoulder press', pulldown: 'Lat pulldown', pushdown: 'Tricep pushdown', ohext: 'Overhead tricep extension', skull: 'Skull crusher', pullover: 'Pullover', seatedfly: 'Pec deck / seated fly', bridge: 'Glute bridge (floor)', lyingraise: 'Lying leg raise', situp: 'Sit-up', sideplank: 'Side plank', backext: 'Back extension', uprow: 'Upright row', frontraise: 'Front raise', jack: 'Jumping jack', jumprope: 'Jump rope', bike: 'Bike', rower: 'Rowing machine', burpee: 'Burpee', sled: 'Sled push', ropes: 'Battle ropes', latlunge: 'Lateral lunge', stepup: 'Step-up', rollout: 'Ab wheel rollout' });
 const favs = () => S.settings.favs || {};
 const isFav = n => !!favs()[String(n).toLowerCase()];
-const optHtml = (o, attr, tag, cls) => `<${attr ? 'button' : 'div'} class="opt ${cls || ''}" data-name="${esc(o.n.toLowerCase())}" ${attr || ''}><div class="thumb"><div data-anim="${o.pat}"></div></div><div class="ot">${tag || ''}<b>${esc(o.n)}</b><span>${esc(o.cues[0] || '')}</span></div><span class="fav ${isFav(o.n) ? 'on' : ''}" data-fav="${esc(o.n)}" role="button" aria-label="Pin as favorite">★</span></${attr ? 'button' : 'div'}>`;
+const optHtml = (o, attr, tag, cls) => `<${attr ? 'button' : 'div'} class="opt ${cls || ''}" data-name="${esc(o.n.toLowerCase())}" ${attr || ''}><div class="thumb"><div ${figAttr(o.pat, o.n)}></div></div><div class="ot">${tag || ''}<b>${esc(o.n)}</b><span>${esc(o.cues[0] || '')}</span></div><span class="fav ${isFav(o.n) ? 'on' : ''}" data-fav="${esc(o.n)}" role="button" aria-label="Pin as favorite">★</span></${attr ? 'button' : 'div'}>`;
 const favFirst = list => [...list.filter(o => isFav(o.n)), ...list.filter(o => !isFav(o.n))];
 function swapSheet(si) {
   const sl = DAYS[cur].slots[si], curEx = exOf(cur, si), cats = PAT_CATS[sl.opts[0].pat] || ['quads'];
