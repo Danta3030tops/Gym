@@ -1,8 +1,11 @@
 // Supabase Edge Function "food-search": searches Open Food Facts for packaged foods, for Spott's "Search packaged foods online".
 // Why a function: Open Food Facts doesn't let a website call its name search directly from the browser, but a server can.
 // Deploy in the GYM PUBLIC project: Edge Functions → Deploy a new function → Via Editor → name it "food-search" → paste this file.
-// Leave "Verify JWT" ON (the default): only signed-in Spott users can use it.
+// Leave "Verify JWT" ON (the default). The function also checks for itself that the caller is a signed-in Spott user,
+// because the app's public key alone gets past that switch. Searches are limited to 40 per 10 minutes per person (app_limits, update 4).
 // Data: Open Food Facts, openfoodfacts.org, Open Database License. The app shows the credit under the results.
+import { createClient } from 'jsr:@supabase/supabase-js@2';
+
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 const n = (v: unknown) => { const x = Number(v); return Number.isFinite(x) && x >= 0 && x < 5000 ? Math.round(x * 10) / 10 : null; };
@@ -10,9 +13,15 @@ const n = (v: unknown) => { const x = Number(v); return Number.isFinite(x) && x 
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const { data: who } = token ? await admin.auth.getUser(token) : { data: null };
+  if (!who?.user) return json({ error: 'sign in' }, 401);
   let q = '';
   try { q = String((await req.json()).q ?? '').trim().slice(0, 60); } catch { return json({ error: 'bad request' }, 400); }
   if (q.length < 2) return json({ items: [] });
+  const { data: ok, error: limErr } = await admin.rpc('app_limit', { k: 'food:' + who.user.id, lim: 40, mins: 10 });
+  if (!limErr && ok === false) return json({ error: 'too many searches' }, 429);
   const url = 'https://search.openfoodfacts.org/search?' + new URLSearchParams({ q, page_size: '25', fields: 'product_name,brands,nutriments,serving_quantity' });
   let hits: any[] = [];
   try {
