@@ -109,7 +109,9 @@ with sync_playwright() as p:
     until(lambda: A.locator('#days button').count() == 3 and A.inner_text('#days').replace('\n', ' ').count('Mon') == 1, 'day strip shows the 3 training days')
     until("DAYS.map(d => d.wd).join() === '1,5,7'", 'training days are Mon, Fri, Sun')
     cnt('#list .card', 6, 'selected day lists its 6 exercises')
-    has('#htitle', 'Workout')
+    has('#htitle', A.evaluate('dayName(DAYS[cur].title).title'), 'the header is named after the day'); has('#hsub', '0 of ')
+    until(lambda: A.evaluate("document.querySelectorAll('#hbGh rect').length === DAYS[cur].slots.length"), 'the bar shows a faint plate for each exercise')
+    assert A.locator('#list .card:visible').count() == 1, 'one exercise is on screen at a time'
     d = db(); me = d['t']['app_profiles'][0]  # setup saves everything before it shows the app
     assert me['display_name'] == 'Test Person' and me['color'] == '#0a84ff' and me['role'] == 'user'
     assert len(d['t']['app_routines'][0]['routine']) == 3 and d['t']['app_state'][0]['data']['settings']['unit'] == 'kg' and d['t']['app_state'][0]['data']['settings']['plan']['equip'] == 'home'
@@ -252,7 +254,7 @@ with sync_playwright() as p:
     until("friendList().map(p => p.username).join() === 'test_user' && isFriend(friendIds()[0])", 'friendList / isFriend')
     shot('10-friends-list')
     # both sides see the friendship; it survives a reload; either can remove it
-    signin('test@example.com'); tabF(); has('#frList', 'Coach Kay'); has('#friends', '1 friend')
+    signin('test@example.com'); tabF(); has('#frList', 'Coach Kay'); has('#hsub', '1 friend')
     reload(); tabF(); cnt('#frList .frow', 1)
     A.click('#frList .frow'); has('#sheetin', 'Friends since')
     A.click('[data-frrm]'); A.click('[data-frrmyes]')
@@ -368,7 +370,7 @@ with sync_playwright() as p:
     until(lambda: tr()[0]['status'] == 'accepted' and A.locator('#trClients .frow').count() == 1 and not A.is_visible('#trReqs') and not A.is_visible('#trBadge') and len(kinds('trainer_ok')) == 1, 'coach accepts the client')
     # open the client: stats, plan, recent sessions
     A.click('#trClients .frow')
-    until(lambda: 'Test Person' in A.inner_text('#clients') and A.locator('#trPlan .pv').count() == 3 and A.locator('#trLog .hrow').count() == 1 and A.inner_text('#trSum .tstats b >> nth=0') == '1', 'client view shows stats, plan and sessions')
+    until(lambda: 'Test Person' in A.inner_text('.chead') and A.locator('#trPlan .pv').count() == 3 and A.locator('#trLog .hrow').count() == 1 and A.inner_text('#trSum .tstats b >> nth=0') == '1', 'client view shows stats, plan and sessions')
     shot('17-client')
     # progress photos are private until the client says yes: the coach can only ask
     ph = lambda: tr()[0].get('photos', 'no')
@@ -441,7 +443,7 @@ with sync_playwright() as p:
     # the client sees it on Fuel, ticks a food, and logs something extra
     signin('test@example.com'); nd = A.evaluate("ROUTINE.length"); go('fuel')
     until(lambda: 'Eat before 9 <b>am</b>' in A.inner_text('#mlPlan .mlnote'), 'the client sees the coach’s note on the meal, shown as plain text')
-    until(lambda: 'Written by your coach' in A.inner_text('#mlPlan') and 'Targets set by your coach' in A.inner_text('#mlRings') and '2,200' in A.inner_text('#mlRings'), 'the client sees the coach’s meal plan and targets')
+    until(lambda: 'Written by your coach' in A.inner_text('#mlPlan') and 'Targets set by your coach' in A.inner_text('#mlRings') and '2,200' in A.inner_text('#top'), 'the client sees the coach’s meal plan and targets')
     assert nd == len([x for x in plan()['routine'] if 'slots' in x]) and A.evaluate("DAYS.length") == nd, 'the meal plan is not mistaken for a workout day'
     A.click('[data-mlate="0:0"]'); until(lambda: A.evaluate("fuelOf(fuelDate).cal") == 290 and A.evaluate("fuelOf(fuelDate).protein") == 20 and A.locator('.mlitem.on').count() == 1, 'ticking a food adds its macros')
     A.click('[data-mllog]'); A.fill('#mfN', 'Protein shake'); A.fill('#mf_cal', '150'); A.fill('#mf_p', '25'); A.click('[data-mlsave="log"]')
@@ -540,13 +542,19 @@ with sync_playwright() as p:
     A.click('#sx'); until(lambda: [x.split('\n')[0] for x in A.locator('#days button').all_inner_texts()] == ['Mon', 'Wed', 'Fri'] if A.evaluate("cur") == 1 else A.inner_text('#days').replace('\n', ' ').index('Wed') < A.inner_text('#days').replace('\n', ' ').index('Fri'), 'days show in weekday order')
     A.click('#menuBtn'); A.click('#hmenu [data-edopen]'); A.click('[data-edday="2"]'); A.click('[data-eddayrm]')
     until(lambda: A.evaluate("ROUTINE.length") == 2, 'an unused day can be removed'); A.click('#sx')
-    # the exercise count and warm-up fold away after the first set, and the options sit behind the ··· button
-    go('workout'); A.click(f'#days button >> nth={A.evaluate("dayOrder().indexOf(DAYS.findIndex(d => d.slots.length))")}'); until(lambda: A.is_visible('.excount .exstep') and A.is_visible('[data-wuopen]'), 'counter and warm-up show before the first set')
-    assert not A.is_visible('[data-swap="0"]'); A.click('[data-exmore]'); until(lambda: A.is_visible('[data-swap="0"]') and A.is_visible('[data-pace="0"]'), 'the ··· button shows the options')
+    # the exercise count, warm-up and every exercise of the day are on the "all exercises" sheet, and an exercise's options sit behind More
+    go('workout'); A.click(f'#days button >> nth={A.evaluate("dayOrder().indexOf(DAYS.findIndex(d => d.slots.length))")}'); until(lambda: A.is_visible('.quiet [data-wuopen]'), 'the warm-up is offered before the first set')
+    A.click('[data-daysheet]'); until(lambda: A.is_visible('#daySheet .excount .exstep') and A.is_visible('#daySheet [data-wuopen]') and A.locator('#daySheet .drow').count() == 1, 'the sheet has the exercise, the counter and the warm-up'); A.click('#sx')
+    assert A.is_visible('[data-swap="0"]') and not A.is_visible('[data-pace="0"]'); A.click('[data-exmore]'); until(lambda: A.is_visible('[data-pace="0"]') and A.is_visible('[data-tgt="0"]'), 'More shows the options'); A.wait_for_timeout(450)
+    A.click('[data-noteopen="0"]'); A.fill('[data-note="0"]', 'felt good'); A.press('[data-note="0"]', 'Tab'); until("Object.values(Object.values(S.logs)[0])[0]['leg-press'].note === 'felt good'", 'a note opens from the card and is saved')
     A.fill('[data-w="0:0"]', '60'); A.fill('[data-r="0:0"]', '10'); A.click('[data-chk="0:0"]')
-    until(lambda: A.is_visible('.excmin') and not A.is_visible('.excount') and '1 exercise today' in A.inner_text('.excmin'), 'the card folds once a set is logged'); A.click('#rskip'); shot('24-folded')
-    A.click('.excmin'); until(lambda: A.is_visible('.excount .exstep') and A.is_visible('[data-wuopen]') and A.is_visible('.exchide'), 'tapping it opens the card again')
-    A.click('.exchide'); until(lambda: A.is_visible('.excmin'), 'and Hide folds it')
+    has('#hsub', '1 of '); until("document.querySelectorAll('#hbPl rect').length === 1", 'the set lands on the bar'); until("document.querySelector('[data-w=\"0:1\"]').value === '60'", 'the next set starts at the weight just lifted')
+    until(lambda: not A.is_visible('.quiet [data-wuopen]'), 'the warm-up goes once a set is logged'); A.click('#rskip'); shot('24-logged')
+    # every set done: the finish moment, its details, and undoing a set
+    for k in range(1, A.evaluate('DAYS[cur].slots[0].sets')): A.fill(f'[data-r="0:{k}"]', '10'); A.click(f'[data-chk="0:{k}"]')
+    until(lambda: A.is_visible('#fin') and 'is done' in A.inner_text('#fin h2'), 'finishing the day shows the finish moment', timeout=9000); A.click('#fin [data-finsum]')
+    until(lambda: A.locator('#fin').count() == 0 and A.is_visible('#sheet.show .sumtiles'), 'its details open the summary'); A.click('#sx')
+    k = A.evaluate('DAYS[cur].slots[0].sets'); A.click(f'[data-chk="0:{k - 1}"]'); until(f"document.querySelectorAll('#hbPl rect').length === {k - 1}", 'undoing a set takes its plate off'); has('#hsub', f'{k - 1} of ')
     A.click('#menuBtn'); A.click('#hmenu [data-edopen]'); A.click('[data-eddayrm]'); has('#toast', 'already has logged workouts'); A.click('#sx')
     # no coach: build your own meal plan and set your own targets
     go('fuel'); has('#mlPlan', 'No meal plan yet'); A.click('[data-mledit]'); assert not A.is_visible('[data-mlt="cal"]'), 'your own targets live under Goals'
