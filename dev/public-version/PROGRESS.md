@@ -62,6 +62,23 @@ Status values: `todo`, `in progress`, `done`.
 
 (newest first)
 
+### 22 Dec 2026 — accounts, safety, coach approval, new logo (gymp-v17)
+
+- **Database:** updates 4 and 5 have both been run in Gym Public. Update 5 adds `app_admins`, `app_blocks`, `app_reports`, `app_coaches`, `app_places`, a word filter (slurs are starred everywhere, swearing only in names), and `app_delete_me()` (needs a sign-in less than 10 minutes old, and the person's files deleted first).
+- **Edge functions:** `login` and `food-search` redeployed. Login limits: 10 tries per 15 minutes per username per place, 100 per place, and 60 per username from places it hasn't signed in from in the last 60 days, so a stranger can't lock someone out of their own phone.
+- **App:** `public/safety.js`. Hidden until the database answers `app_is_admin()`, so it is safe on an older database.
+- **Coaches:** a new coach needs the owner's approval before accepting clients. Coaches who already had clients count as approved.
+- **Own address:** not moved yet; the owner picks the domain. See `OWN-ADDRESS.md`.
+- **Logo:** traced from the owner's images into `logo/`; icons and the sign-in wordmark use it.
+- Tests: `dev/tests/smoke-safety.py` is new.
+
+### 21 Dec 2026 — security review of both apps (gymp-v16, gym-v23)
+
+- **Database (owner runs it):** `supabase-public-update-4.sql` (includes update 2, which was never run). New functions the app calls: `app_find_user(u)` (add a friend or coach by exact username) and `app_client_state(c)` (what a coach may read: workouts, plus the photo list while allowed). The app falls back to the old queries until it has been run. `app_limits` counts sign-in tries and food searches.
+- **Edge functions (owner redeploys):** `login` (usernames only, tries limited) and `food-search` (signed-in people only, limited). Delete the spare copy `smooth-endpoint`.
+- Tests: `dev/tests/security.py` is new. `smoke-public.py` now fails on any Content-Security-Policy message, and no longer assumes which weekday it runs on.
+- Versions 13 to 15 in one line each: 13 save a meal-plan meal as my meal; 14 theme color in Settings, crop a profile photo; 15 generator 3 (each day keeps to its own muscles, split styles).
+
 ### 16 Nov 2026 (later) — meal planner added; UI refresh, start-from-scratch and meal planner merged into `main` and pushed (gymp-v4)
 
 - **Fuel tab is now a meal planner** (`public/meals.js`, loaded after `trainer.js`): four macro rings (calories, protein, carbs, fat), a Log food sheet, the meal plan with a tick per food, and an "Also eaten" list. Water, steps and cardio cards are unchanged; the calories and protein quick-add cards are gone. Carbs and fat goals were added to the Goals card.

@@ -1,4 +1,4 @@
--- Spott (Gym Public project) : hardening update 2, from the 16 Nov security review.
+-- Spott (Gym Public project) : hardening update 2. NOT NEEDED if you run update 4, which includes all of it.
 -- Paste into the SQL editor of the GYM PUBLIC project (ref uxxdikfpazjgdipadblt). NOT the couple app's project.
 -- Safe to run more than once. Nothing here changes what the app can do today: it only puts ceilings on sizes,
 -- so one account can't stuff huge rows or files into the database and slow down a friend's or a coach's phone.
