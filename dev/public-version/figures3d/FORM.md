@@ -5,10 +5,18 @@ People copy what these figures do, so every movement in `pack.js` and `variants.
 How the movements are checked:
 1. The pose at the start, middle and end against the guide: stance, depth, torso angle, elbow path, grip, where the weight sits.
 2. `check.js`: body in gear, body in body, feet under the floor, jumps between frames, for both people.
-3. The joints: no elbow, knee or wrist past its real range, no upper arm or forearm rolling on its own, no hand off its grip.
+3. The joints: no elbow, knee or wrist past its real range, no upper arm, forearm, thigh or shin rolling on its own in any frame, no hand off its grip. The knee and the elbow are hinges: when the thigh stays still, the shin moves in one flat plane.
 4. By eye, both people, from the app's camera and from behind.
 
 Rules for every exercise: whole foot flat unless the lift raises the heel, knees point where the toes point, spine neutral, head in line with the spine, wrists straight over the weight.
+
+Contact, measured on both bodies (they are different sizes, so never by eye on one of them):
+- A press touches the chest and a row touches the ribs: `chestF(R, y)` / `chestB(R, y)` give the skin at a height, `pressDn` uses them.
+- Backs lie on their pads and the lower back lies on the floor when the guide says so: `backLine` with `seatG`, `FLAT`, `headRest`.
+- A resting hand lies on the skin: `palmOn` (thigh), `crossed` (upper arms), `handsBehindHead`. Soles are flat on plates: `footPlate`.
+- Bands fit round the leg (`loopOn`) and weight stacks rise with the cable (`stackup`).
+- Arms swing far enough out to clear the thighs (`armSw`), and two hands that meet stop when the knuckles touch (`hug`).
+- `sp` in a recipe's result is reserved: it sets how a spine bend is spread. Any other value there gives an empty picture.
 
 Choices worth knowing:
 - Dumbbell squat: one head of each dumbbell rests on the front of each shoulder, palms facing each other, elbows forward. Never held behind the body.
@@ -16,7 +24,10 @@ Choices worth knowing:
 - Incline curl: palms turn up after the dumbbell has passed the thigh.
 - Diamond push-up: index fingers and thumbs meet under the breastbone.
 - Back extension stops when the body is a straight line.
-- Leg press stops before the hips roll off the pad.
+- Leg press: the back lies low (about 32° from the floor), knees stop at 90°, before the hips roll off the pad.
+- Concentration curl: lean forward until the upper arm rests on the inner thigh, upper arm still, other hand on the other thigh.
+- Dumbbell Row is the one-arm version with a hand and a knee on the bench.
+- One-sided movements light up only the working side (`one: 'r'` or `'l'` in the recipe).
 
 "Never" lists what the picture must not show. The notes are in our own words; the links are where they were checked (December 2026).
 
@@ -506,3 +517,81 @@ Choices worth knowing:
 ### couch — Couch stretch
 - Never: overarching; front knee past ankle or caving; hips open to the side; bouncing into it.
 - Checked against: https://www.healthline.com/health/couch-stretch
+
+## Written tips
+
+The short tips next to each exercise (`library.js`, `data.js`, `data-qxeen.js`, `public/exlib.js`, `DRILLS` in both `coach.js`) were compared with published guides in December 2026. The old wordings and what replaced them are in `TIP_FIX` in `library.js`, which also corrects plans saved with the old text. Changing a tip: edit it, add old and new to `TIP_FIX`, run `dev/tests/unit-plan.py`.
+
+House rules for tips: depth is "as far as your back stays flat" or "until the upper arms are level", never "as deep as you can"; never tell people to lock a loaded joint, hang loose from the shoulders, chase a big stretch at the shoulder, or look up hard; no claims a guide would not make.
+
+Changed, and where it was checked:
+- 45° Back Extension: https://bretcontreras.com/industry-rant-back-extensions-reverse-hypers/
+- Ab Crunch Machine: https://legionathletics.com/ab-crunch-machine/
+- Ab Wheel Rollout: https://www.puregym.com/exercises/abs/ab-wheel-rollouts/
+- B-Stance Hip Thrust: https://www.onnit.com/academy/how-to-do-b-stance-hip-thrusts-like-an-expert
+- Band Pull-Apart: https://www.columbiadoctors.org/health-library/multimedia/chest-level-pull-arms-straight/
+- Barbell Back Squat: https://www.acefitness.org/resources/everyone/exercise-library/135/bodyweight-squat/
+- Barbell Bent-Over Row: https://stronglifts.com/barbell-row/
+- Barbell Curl + Rope Pushdown: https://www.acefitness.org/resources/everyone/exercise-library/70/bicep-curl/
+- Barbell RDL: https://barbell-logic.com/how-to-do-romanian-deadlifts/
+- Belt Squat: https://legionathletics.com/belt-squat
+- Bench Dips: https://www.healthline.com/health/fitness-exercise/bench-dips
+- Bench Dips + DB Curl: https://www.nasm.org/resource-center/exercise-library/bench-dips
+- Bicycle Crunches: https://www.onepeloton.com/blog/bicycle-crunches
+- Bodyweight squats (warm-up): https://www.acefitness.org/resources/everyone/exercise-library/135/bodyweight-squat/
+- Box Squat: https://barbend.com/box-squat/
+- Burpees: https://health.clevelandclinic.org/how-to-do-burpee
+- Cable Flyes: https://us.humankinetics.com/blogs/excerpt/try-this-move-cable-fly
+- Cable Kickback (tricep) + Cable Curl: https://www.acefitness.org/resources/everyone/exercise-library/70/bicep-curl/, https://barbend.com/how-to-do-triceps-kickback/
+- Cat-cow (warm-up): https://health.clevelandclinic.org/cat-cow-stretch
+- Chest Dips: https://fitnessvolt.com/chest-dips-vs-triceps-dips/, https://www.nike.com/a/how-and-why-to-do-tricep-dips
+- Close-Grip Bench Press: https://barbend.com/close-grip-bench-press
+- Cross-Body Hammer Curl + Spider Curl: https://www.healthline.com/health/fitness/hammer-curls
+- Dumbbell Flyes + Tricep Dips: https://www.nike.com/a/how-and-why-to-do-tricep-dips
+- Dumbbell Pullover: https://www.healthline.com/health/fitness/dumbbell-pullover
+- Dumbbell Pullover + Reverse Pec Deck: https://www.healthline.com/health/fitness/dumbbell-pullover
+- Dumbbell Row: https://www.acefitness.org/resources/everyone/exercise-library/126/single-arm-row/
+- Dumbbell Row + Overhead DB Press: https://www.acefitness.org/resources/everyone/exercise-library/126/single-arm-row/
+- Dumbbell Thrusters: https://www.crossfit.com/essentials/the-thruster
+- Flat Dumbbell Bench Press: https://www.acefitness.org/resources/everyone/exercise-library/19/chest-press/
+- Front Raise: https://www.acefitness.org/resources/everyone/exercise-library/54/front-raise
+- Good Morning: https://www.nasm.org/resource-center/exercise-library/good-mornings
+- Hack Squat: https://repfitness.com/blogs/training/hack-squat
+- Hammer Curls + Tricep Pushdown (rope): https://www.acefitness.org/resources/everyone/exercise-library/185/triceps-pushdowns/
+- Hammer Strength Press: https://www.acefitness.org/resources/everyone/exercise-library/188/seated-chest-press/
+- Hanging Leg Raises: https://www.puregym.com/exercises/abs/hanging-leg-raises/
+- High Box Step-Up: https://barbend.com/step-up/
+- Incline DB Curl: https://www.healthline.com/health/incline-dumbbell-curl
+- Incline DB Curl + Overhead Cable Extension: https://www.healthline.com/health/incline-dumbbell-curl
+- Incline Treadmill Walk: https://www.harvardhealth.org/healthy-aging-and-longevity/get-smart-about-treadmills, https://www.cdc.gov/physical-activity-basics/measuring/index.html
+- Incline Walk (finisher): https://www.harvardhealth.org/healthy-aging-and-longevity/get-smart-about-treadmills
+- Jump Squats: https://www.acefitness.org/resources/everyone/exercise-library/116/squat-jumps/
+- Leg Press: https://www.nasm.org/resource-center/exercise-library/leg-press
+- Leg Press (feet high & wide): https://www.nasm.org/resource-center/exercise-library/leg-press
+- Leg Press (feet low & narrow): https://www.nasm.org/resource-center/exercise-library/leg-press
+- Leg Press Calf Press: https://www.puregym.com/exercises/legs/calf-exercises/leg-press-calf-raises/
+- Meadows Row: https://learn.athleanx.com/articles/back-for-men/how-to-do-the-meadows-row
+- Overhead Tricep Ext + Hammer Curl: https://www.acefitness.org/resources/everyone/exercise-library/10/hammer-curl/, https://www.puregym.com/exercises/arms-and-shoulders/tricep-extension/overhead-tricep-extension/
+- Pec Deck + Straight-Bar Pushdown: https://www.acefitness.org/resources/everyone/exercise-library/185/triceps-pushdowns/
+- Pendlay Row: https://stronglifts.com/barbell-row/
+- Pike Push-Ups: https://antranik.org/pike-pushups/
+- Pull-Ups: https://www.acefitness.org/resources/everyone/exercise-library/191/pull-up/, https://www.swinburne.edu.au/news/2023/04/what-are-dead-hangs-what-are-the-shoulder-pain-risks-and-how-do-i-do-them-safely/
+- Rear Delt DB Fly: https://barbend.com/reverse-flye/
+- Reverse Hyper: https://www.strengthlog.com/reverse-hyperextension
+- Russian Twists: https://www.lesmills.com/us/fit-planet/fitness/the-ab-exercise-to-avoid
+- Seated Cable Row (close grip): https://breakingmuscle.com/seated-cable-row/, https://www.acefitness.org/resources/everyone/exercise-library/168/seated-row/
+- Seated Lateral Raise: https://weighttraining.guide/exercises/seated-dumbbell-lateral-raise
+- Single-Arm Cable Row: https://sweat.com/exercises/single-arm-seated-cable-row
+- Sissy Squat: https://barbend.com/sissy-squat/
+- Sled Push: https://www.healthline.com/health/sled-push
+- Smith Machine Calf Raise: https://legionathletics.com/standing-calf-raise/
+- Smith Machine Squat: https://at.repfitness.com/blogs/guides/smith-machine-squat
+- Smith Sumo Squat: https://at.repfitness.com/blogs/guides/smith-machine-squat
+- Standing Oblique Crunch: https://www.onepeloton.com/blog/side-crunches
+- Stiff-Leg Deadlift: https://www.boxrox.com/romanian-deadlift-vs-stiff-legged-deadlift/
+- Straight-Arm Pulldown: https://sweat.com/exercises/straight-arm-pulldown, https://www.puregym.com/exercises/back/lat-exercises/straight-arm-lat-pulldown/
+- Straight-Arm Pulldown + Face Pulls: https://sweat.com/exercises/straight-arm-pulldown, https://www.puregym.com/exercises/back/lat-exercises/straight-arm-lat-pulldown/
+- Straight-Bar Pushdown: https://www.acefitness.org/resources/everyone/exercise-library/185/triceps-pushdowns/
+- Tibialis Raise: https://www.strengthlog.com/tibialis-raise/
+- Tricep Pushdown + Bicep Curl: https://www.acefitness.org/resources/everyone/exercise-library/185/triceps-pushdowns/
+- World's greatest stretch (warm-up): https://www.sweat.com/exercises/worlds-greatest-stretch

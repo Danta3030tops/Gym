@@ -52,6 +52,15 @@ def thin(P,T,keep):
         alive[d]=False; Q[k]+=Q[d]; ver[k]+=1; left-=1
         for x in {x for i in vt[k] for x in tri[i]}-{k}: push(k,x)
     return np.array([t for t in tri if t])
+def legfit(H,P,pos,I,s):
+    """the legs of the shorts sit close to the thigh, so the hem never gapes when the hip bends, and the shadow under it stays soft"""
+    y=P[:,1]; hem=H['hem']; skin=I[:,3]==0; ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); pos,I=pos.copy(),I.copy()
+    if s=='a':
+        K=P[skin&(y<hem+16)&(y>hem-8)&(np.abs(P[:,2])<14)]; ix=np.nonzero((I[:,3]==2)&(I[:,4]==0)&(y<hem+9))[0]; V=P[ix].copy()
+        for j in range(0,len(ix),800):
+            q=V[j:j+800]; D=((q[:,None]-K[None])**2).sum(-1); w=np.exp(-(D-D.min(1,keepdims=True))/.5); w/=w.sum(1,keepdims=True); c=w@K; d=q-c; l=np.linalg.norm(d,axis=1)+1e-6; f=np.minimum(1,(.34+.30*ss(hem+2,hem+9,q[:,1]))/l); f=f+(1-f)*ss(hem+4,hem+9,q[:,1]); V[j:j+800]=c+d*f[:,None]
+        pos[ix,:3]=np.round(V*256)
+    low=skin&(y<hem+5)&(y>hem-10); I[low,0]=np.maximum(I[low,0],(150+70*ss(hem-.5,hem-6,y[low])).astype(np.uint8)); return pos,I
 def run(s):
     H=json.load(open(f'person-{s}.json')); b=open(f'person-{s}.bin','rb').read(); n,q=H['n'],H['q']; raw=np.frombuffer(b,np.uint8,n*8).reshape(n,8); pos=np.frombuffer(b,'<i2',n*4).reshape(n,4); B=np.frombuffer(b,np.uint8,n*4,n*8).reshape(n,4); W=np.frombuffer(b,np.uint8,n*4,n*12).reshape(n,4); I=np.frombuffer(b,np.uint8,n*8,n*16).reshape(n,8); C=np.frombuffer(b,'<i2',n*4,n*24).reshape(n,4); Q=np.frombuffer(b,'<u4',q*4,n*32).reshape(q,4).astype(int); P=pos[:,:3]/256.
     at=0; T=[]; parts=[]; top0,top1=H['top']; f=s=='b'
@@ -67,6 +76,7 @@ def run(s):
         else:
             u,inv=np.unique(np.concatenate([qs[:,[0,1,2]],qs[:,[0,2,3]]]),return_inverse=True); t0=inv.reshape(-1,3); t=u[thin(P[u],t0,{'mask':.34,'shadesW':.30}.get(name,.38))]
         T.append(t); parts.append([name,len(t)*3]); print(s,name,mat,len(qs)*2,'->',len(t))
+    pos,I=legfit(H,P,pos,I,s)
     T=np.concatenate(T); u,inv=np.unique(T,return_inverse=True); T=inv.reshape(-1,3); assert len(u)<65536
     H.update(n=int(len(u)),t=int(len(T)),parts=parts); H.pop('q')
     blob=pos[u].tobytes()+B[u].tobytes()+W[u].tobytes()+I[u].tobytes()+C[u].tobytes()+T.astype('<u2').tobytes(); open(f'lite-{s}.bin','wb').write(blob); json.dump(H,open(f'lite-{s}.json','w'),separators=(',',':')); print(s,H['n'],H['t'],len(blob)//1024,'KB')
