@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MVNx8mgCA/vPKKEfi4xc8t9/hdglgERiwpkhLet7j4M=' https://cdn.jsdelivr.net/npm/@supabase/ https://cdnjs.cloudflare.com/ajax/libs/jszip/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://uxxdikfpazjgdipadblt.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://uxxdikfpazjgdipadblt.supabase.co wss://uxxdikfpazjgdipadblt.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-iNdHJgV+p9VZ1LnlArbntze2aHJFE9J1j+ikKSkdKNw=' https://cdn.jsdelivr.net/npm/@supabase/ https://cdnjs.cloudflare.com/ajax/libs/jszip/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://uxxdikfpazjgdipadblt.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://uxxdikfpazjgdipadblt.supabase.co wss://uxxdikfpazjgdipadblt.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -605,6 +605,7 @@ body.out .wrap,body.out nav,body.out #rest,body.out #sessBar,body.out #effort{di
 #auth,#onb{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;align-items:center;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(28px + var(--st)) 20px calc(28px + var(--sb));background:var(--bg) radial-gradient(110% 60% at 50% -10%,color-mix(in srgb,var(--acc) 38%,transparent),transparent 70%)}
 #auth.show,#onb.show{display:flex;animation:tabF .4s ease-out both}
 .au-in{width:100%;max-width:400px;margin:auto 0;display:flex;flex-direction:column}
+.au-word{display:block;width:190px;height:auto;margin:0 auto 22px;stroke:none}
 .au-mark{width:76px;height:76px;border-radius:22px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,var(--acc2),var(--acc));color:var(--onacc);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 14px 34px color-mix(in srgb,var(--acc) 40%,transparent)}
 .au-mark svg{width:42px;height:42px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .au-h{font-size:30px;font-weight:800;letter-spacing:-.035em;text-align:center;margin:0}
@@ -768,6 +769,7 @@ h1 span{color:inherit}
 #hmenu svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.900;stroke-linecap:round;stroke-linejoin:round}
 .hmwk{border-top:0;height:44px;font-size:13px;color:var(--mut)}.hmwk b{font-weight:600;color:var(--txt)}
 body.out #hmenu,body.out .hbtn{display:none}
+body.out #ov{z-index:71}body.out #sheet{z-index:72} /* signed out: a sheet opens in front of the sign-in screen */
 /* meal planner */
 .mlmeal{padding:10px 0;border-top:1px solid var(--line)}.mlmeal:first-of-type{border-top:0}
 .mlh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:2px}.mlh b{font-size:15px}.mlh span{font-size:12px;color:var(--mut);white-space:nowrap}
@@ -872,8 +874,7 @@ body.out #hmenu,body.out .hbtn{display:none}
 
 <!-- sign in / create account -->
 <div id="auth"><div class="au-in">
-  <div class="au-mark"><svg viewBox="172 151 680 680" style="fill:currentColor;stroke:none"><circle cx="512" cy="372" r="92"/><rect x="262" y="560" width="500" height="60" rx="30"/><rect x="296" y="478" width="76" height="224" rx="38"/><rect x="652" y="478" width="76" height="224" rx="38"/><rect x="196" y="520" width="64" height="140" rx="32" opacity=".5"/><rect x="764" y="520" width="64" height="140" rx="32" opacity=".5"/></svg></div>
-  <div style="font-size:13px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;text-align:center;color:var(--acc);margin:-6px 0 14px;padding-left:.22em">Spott</div>
+  <svg class="au-word" role="img" aria-label="Spott" viewBox="0 0 956 330"><path fill="#ff6a00" fill-rule="evenodd" d="M187 204L187 82L215.2 82.2L243.5 82.5L244 89.5C244.6 97.5 245 97.7 251.4 92.6C270.3 77.2 303.8 74 326.9 85.3C344.7 94 359.3 111.8 365.9 132.9C378.6 173.3 368 218.7 340.6 241.2C316 261.5 277.4 262.5 252.5 243.4L248 240L248 283L248 326L217.5 326L187 326L187 204ZM67 257C44.2 254.2 22.9 245.4 10.3 233.5L3.9 227.5L21.6 212.4L39.3 197.2L44.4 201.1C66.5 217.8 101 220.5 101 205.5C101 199.3 97 196.7 81.5 192.5C41.8 181.8 28.1 174.5 18.1 158.5C7.8 142.1 8.8 119.6 20.5 104.7C46.6 71.6 113 69.4 153.5 100.3L158 103.8L142.5 120.8L127.1 137.8L119.2 132.6C95.8 116.9 69 115 69 129C69 137 74.2 140.1 99.7 147.5C142.3 160 157.6 172.5 158.8 195.9C160.9 235.8 119.4 263.4 67 257ZM474.1 256.9C419.4 250.1 384.9 205.4 393.5 152.5C400.8 107.6 438 78.6 488 78.8C534 78.9 569.2 104 580.2 144.5C583.3 156.1 583.3 180 580.2 191.5C568 235.9 523.8 263.1 474.1 256.9ZM633 190.5L633 126L617.5 126L602 126L602.2 102.3L602.5 78.5L617.8 78.2L633 77.9L633 41L633 4L664.5 4L696 4L696 41.4L696 78.9L701.2 79.4C716.1 80.9 738.2 82.5 738.6 82.1C738.8 81.9 739 64.2 739 42.8L739 4L770 4L801 4L801 48.2L801 92.5L826.3 98.8C840.1 102.3 852.1 105.2 852.9 105.3C853.8 105.4 856.9 96.1 863.7 72.5C868.9 54.4 873.6 39 874.2 38.3C876.1 36 880.5 36.9 910.3 45.6C915.8 47.2 915.7 48.2 905.5 83.8C900.3 102 896 117.2 896 117.4C896 118.5 904.1 120.3 904.9 119.4C905.3 118.9 907.8 110.8 910.5 101.5C916.9 78.8 915.6 79.9 931.5 84.4C946.4 88.7 946 87.5 939.5 110.3C936.6 120.3 934.4 128.7 934.6 128.8C934.7 129 938.6 130.3 943.1 131.6C947.6 132.9 951.4 134.1 951.6 134.3C951.9 134.5 939.3 179.1 938.8 179.5C938.6 179.6 934.7 178.7 930.1 177.3C920 174.4 921.5 172.7 915.5 193.9C909.3 215.7 909.9 215.1 896.8 211.6C884.5 208.2 882 206.8 882 203.4C882 201.5 889.8 172.3 891.7 167.4C892.1 166.4 883.4 163.2 882.6 164.1C882.4 164.3 878.1 179.1 873 197C864.1 228.3 862.3 233 859.3 233C856.2 233 825.4 223.7 823.8 222.2C821.3 220 821.1 220.8 831.4 185C836.6 167.1 840.5 152.2 840.1 151.8C839.4 151 805.1 142 802.7 142C801.1 142 801 146.1 801 198.5L801 255L770 255L739 255L738.8 192.8L738.5 130.5L727.5 129.3C721.5 128.7 711.9 127.9 706.3 127.5L696 126.8L695.8 190.6L695.5 254.5L664.2 254.8L633 255L633 190.5ZM292.8 205C307.5 198.7 315.1 178.4 311.1 156.1C307.2 134.6 289 123.4 268.1 129.6C242.8 137.1 238 187.4 261.1 202.7C269.7 208.4 282.8 209.3 292.8 205ZM502.5 203.1C530.2 189.5 528 141.8 499.2 131C473.7 121.3 449.1 145.1 453.7 174.9C457.6 200.3 480.9 213.7 502.5 203.1Z"/></svg>
   <h1 class="au-h" id="auTitle">Welcome back</h1>
   <div class="au-sub" id="auSub">Sign in to pick up where you left off.</div>
   <div class="seg" id="auSeg"><button data-aumode="in" class="on">Sign in</button><button data-aumode="up">Create account</button></div>
@@ -916,12 +917,13 @@ body.out #hmenu,body.out .hbtn{display:none}
 <script src="autoplan.js"></script>
 <script src="mymeals.js"></script>
 <script src="people.js"></script>
+<script src="safety.js"></script>
 <script src="bigz.js"></script>
 <script>
 // If one of the app's files didn't arrive (weak signal, or an update landing mid-load), parts of the app are missing and
 // sign-in fails with a cryptic error. Notice it here: load again once, and if it's still broken say so plainly.
 (function () {
-  var miss = ['renderWorkout', 'startFriends', 'startChat', 'startTrainer', 'loadChats', 'enter', 'renderFuel', 'mealsTopHtml', 'bzToggle', 'avSheet'].filter(function (n) { return typeof window[n] !== 'function'; });
+  var miss = ['renderWorkout', 'startFriends', 'startChat', 'startTrainer', 'loadChats', 'enter', 'renderFuel', 'mealsTopHtml', 'bzToggle', 'avSheet', 'startSafety'].filter(function (n) { return typeof window[n] !== 'function'; });
   var K = 'gymp.reloaded', was = null; try { was = sessionStorage.getItem(K); } catch (e) { }
   if (!miss.length) { try { sessionStorage.removeItem(K); } catch (e) { } return; }
   if (!was) { try { sessionStorage.setItem(K, '1'); location.reload(); return; } catch (e) { } }

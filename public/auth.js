@@ -45,6 +45,7 @@ function auBusy(on, label) { AU.busy = on; const b = $('auGo'); if (b) { b.disab
 const authMsg = m => /^too many tries/i.test(m) ? m : /invalid login/i.test(m) ? 'Wrong email or password.'
   : /already registered|already exists/i.test(m) ? 'That email already has an account. Sign in instead.'
   : /not confirmed/i.test(m) ? 'Confirm your email first: tap the link we sent you, then sign in.'
+  : /banned|suspended/i.test(m) ? 'This account has been suspended.'
   : /database error|duplicate|unique/i.test(m) ? 'That username was just taken. Pick another.'
   : /rate limit|too many/i.test(m) ? 'Too many tries. Wait a minute and try again.'
   : /fetch|network|failed to/i.test(m) ? 'Can’t reach the server. Check your connection and try again.'
@@ -154,6 +155,7 @@ document.addEventListener('click', async e => {
     else if (ev === 'SIGNED_OUT') { session = null; if (ME) { stopApp(); ME = null; ROUTINE = null; MEALS = null; S = blankState(); showAuth('in'); } }
     else if (s) session = s; // token refreshes
   });
+  if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true })); // the files after this one have to be in before the app starts
   const { data } = await sb.auth.getSession().catch(() => ({ data: {} }));
   session = data && data.session || null;
   if ($('auth').classList.contains('show') && AU.mode === 'newpw') return; // arrived from a reset link

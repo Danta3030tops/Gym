@@ -49,7 +49,7 @@ function renderFriends() {
   if (FR.seg === 'board') h += boardHtml();
   else if (FR.seg === 'chats') h += chatsHtml();
   else {
-    if (inc.length) h += `<div class="card" id="frReqs"><h3>Requests</h3>${inc.map(({ r, p }) => `<div class="edrow frow">${frAv(p)}${frWho(p)}<button class="chip acc" data-frok="${r.id}">Accept</button><button class="chip" data-frno="${r.id}">Decline</button></div>`).join('')}</div>`;
+    if (inc.length) h += `<div class="card" id="frReqs"><h3>Requests</h3>${inc.map(({ r, p }) => `<div class="edrow frow" data-sfperson="${esc(p.id)}">${frAv(p)}${frWho(p)}<button class="chip acc" data-frok="${r.id}">Accept</button><button class="chip" data-frno="${r.id}">Decline</button></div>`).join('')}</div>`;
     h += `<div class="card" id="frList"><h3>Your friends</h3>${acc.length ? acc.map(({ r, p }) => `<div class="edrow frow" data-frview="${r.id}">${frAv(p)}${frWho(p)}<span class="frchev">›</span></div>`).join('')
       : `<div class="muted">${!FR.loaded && off ? 'You’re offline. Your friends show up here once you’re connected.' : 'No friends yet. Add someone by their username and they’ll get a request to accept.'}</div>`}
       <button class="btn acc" data-frnew>＋ Add a friend</button></div>`;
@@ -110,6 +110,8 @@ async function loadNotes() {
   if (r.error || !session || uid() !== id) return;
   r.data = r.data.filter(noteOk); const fresh = r.data.filter(n => n.id > NT.max); NT.rows = r.data; clAdopt(r.data);
   if (fresh.length) { NT.max = Math.max(...fresh.map(n => n.id)); cacheSet('gymp.noteMax.' + id, NT.max); toast(fresh.length === 1 ? noteText(fresh[0]) : `${fresh.length} new notifications`, 3500); buzz(20); }
+  if (fresh.some(n => n.kind === 'coach_ok' || n.kind === 'coach_no')) loadTrainers();
+  if (SF.admin && fresh.some(n => n.kind === 'report' || n.kind === 'coach_ask')) loadBox();
   if (fresh.some(n => n.kind === 'routine')) sync(); // my coach changed my plan: fetch it now
   frPaint();
 }
@@ -149,7 +151,8 @@ async function frAdd() {
   FR.busy = true; say('Looking…');
   try {
     const p = await findUser(u); if (p.error) throw p.error;
-    if (!p.data) say(`No one here is called @${u}.`);
+    if (SF.blocks.some(b => b.username === u)) say(`You blocked @${u}. Unblock them in Settings first.`);
+    else if (!p.data) say(`No one here is called @${u}.`);
     else {
       await loadFriends(); if (FR.err) throw new Error('offline'); // fresh list, so a request is never sent twice
       const ex = FR.rows.find(r => frOther(r) === p.data.id);
@@ -182,7 +185,7 @@ function frViewSheet(rid) {
   openSheet(`<div class="hello" style="margin:0 0 12px">${frAv(p)}<div><b>${esc(frName(p))}</b><span>@${esc(p.username)}${p.role === 'trainer' ? ' · Coach' : ''}</span></div></div>
     <div class="muted">${since ? 'Friends since ' + esc(since) + '.' : 'You’re friends.'}</div>
     <button class="btn acc" data-chdm="${esc(p.id)}">💬 Message</button>
-    <button class="btn ghost" data-frrm="${row.id}" style="color:#ff453a">Remove friend</button>`);
+    <button class="btn ghost" data-frrm="${row.id}" style="color:#ff453a">Remove friend</button>${SF.ready ? `<button class="btn ghost" data-sfperson="${esc(p.id)}">Block or report</button>` : ''}`);
 }
 function frRemoveSheet(rid) {
   const row = FR.rows.find(r => String(r.id) === String(rid)), p = row && FR.profs[frOther(row)]; if (!p) return;
@@ -213,7 +216,7 @@ addEventListener('online', () => { if (!appOff()) frRefresh(); });
 function startFriends() {
   const c = cacheGet(frKey()) || {}; Object.assign(FR, { rows: c.rows || [], profs: c.profs || {}, loaded: !!c.rows, busy: false, err: false, at: 0, seg: null });
   Object.assign(LB, { sums: cacheGet('gymp.board.' + uid()) || {}, metric: 'week', at: 0 }); Object.assign(NT, { rows: [], max: cacheGet('gymp.noteMax.' + uid()) || 0 });
-  startChat(); startTrainer(); frPaint(); loadFriends().then(loadTrainers).then(() => { loadNotes(); loadChats(); }); // notes and chats name people, so load friends first
+  startChat(); startTrainer(); startSafety(); frPaint(); loadFriends().then(loadTrainers).then(() => { loadNotes(); loadChats(); }); // notes and chats name people, so load friends first
   if (sb && !FR.ch) {
     try {
       FR.ch = sb.channel('friends-' + uid())
@@ -227,7 +230,7 @@ function startFriends() {
   }
 }
 function stopFriends() {
-  stopChat(); stopTrainer();
+  stopChat(); stopTrainer(); stopSafety();
   if (FR.ch && sb) { try { sb.removeChannel(FR.ch); } catch (e) { } }
   Object.assign(FR, { rows: [], profs: {}, loaded: false, busy: false, ch: null, err: false, at: 0, seg: null });
   Object.assign(LB, { sums: {}, at: 0 }); Object.assign(NT, { rows: [], max: 0 });

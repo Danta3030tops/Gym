@@ -15,6 +15,8 @@ const trIsCoach = id => TR.rows.some(r => r.client === uid() && r.trainer === id
 const trLinked = id => trIsClient(id) || trIsCoach(id);
 const trBadgeN = () => (session && ME && ME.role === 'trainer' ? trReqs().length + chInbox().filter(chUnread).length : 0);
 
+/* a coach has to be approved before taking on clients (supabase-public-update-5.sql, screens in safety.js). TR.coach is null while we don't know: the database has the last word. */
+const trApproved = () => !TR.coach || TR.coach.status === 'approved';
 async function loadTrainers() {
   if (appOff() || !sb || !navigator.onLine) return;
   const id = uid(); TR.at = Date.now();
@@ -26,6 +28,7 @@ async function loadTrainers() {
     if (!session || uid() !== id) return;
     Object.assign(TR, { rows, profs, loaded: true }); cacheSet('gymp.trainers.' + id, { rows, profs });
     if (TR.view && !trIsClient(TR.view)) { TR.view = null; TR.vr = null; }
+    if (ME.role === 'trainer') { const c = await sb.from('app_coaches').select('*').eq('user_id', id).maybeSingle(); if (!session || uid() !== id) return; if (!c.error) TR.coach = c.data || { status: 'new' }; }
   } catch (e) { }
   trPaint();
 }
@@ -45,7 +48,7 @@ function renderCoachTab() {
 function coachCardHtml() {
   const c = trCoach();
   if (!c) return `<div class="card" id="trCard"><h3>Your coach</h3><div class="muted">Working with a trainer? Add them and they can follow your training, edit your plan and message you.</div><button class="btn" data-tradd>＋ Add your coach</button></div>`;
-  return `<div class="card" id="trCard"><h3>Your coach</h3><div class="edrow frow">${frAv(c.p)}${frWho(c.p)}${c.r.status === 'accepted'
+  return `<div class="card" id="trCard"><h3>Your coach</h3><div class="edrow frow" data-sfperson="${esc(c.p.id)}">${frAv(c.p)}${frWho(c.p)}${c.r.status === 'accepted'
     ? `<button class="chip acc" data-chdm="${esc(c.p.id)}">💬</button><button class="chip" data-trrm="${c.r.id}">Remove</button>` : `<button class="chip" data-trcancel="${c.r.id}">Cancel</button>`}</div>
     <div class="muted" style="margin-top:8px">${c.r.status === 'accepted' ? 'Your coach can see your workouts, workout plan and meal plan, and can edit both plans. Your weight, measurements and food log stay private. Removing them ends that straight away.' : 'Waiting for them to accept.'}</div>
     ${c.r.status !== 'accepted' ? '' : c.r.photos === 'asked' ? `<div class="nud" id="trPhAsk">📸 <b>${esc(frName(c.p).split(' ')[0])}</b> asked to see your progress photos. You can change this at any time.<div class="row" style="margin-top:8px"><button class="chip acc" data-trphotos="yes">Allow</button><button class="chip" data-trphotos="no">Not now</button></div></div>`
@@ -67,7 +70,8 @@ async function trAdd() {
   TR.busy = true; say('Looking…');
   try {
     const p = await findUser(u); if (p.error) throw p.error;
-    if (!p.data) say(`No one here is called @${u}.`);
+    if (SF.blocks.some(b => b.username === u)) say(`You blocked @${u}. Unblock them in Settings first.`);
+    else if (!p.data) say(`No one here is called @${u}.`);
     else if (p.data.role !== 'trainer') say(`@${u} isn’t signed up as a coach.`);
     else {
       const r = await sb.from('app_trainers').insert({ client: uid(), trainer: p.data.id, status: 'pending' }); if (r.error) throw r.error;
@@ -79,6 +83,7 @@ async function trAdd() {
 /* accept (the coach), or decline / cancel / remove (either side): the last three delete the row */
 async function trAnswer(rid, ok, doneMsg) {
   const row = TR.rows.find(r => String(r.id) === String(rid)); if (!row || TR.busy) return;
+  if (ok && !trApproved()) return toast('You can accept clients once you’re approved.', 3500);
   if (!sb || !navigator.onLine) return toast('You’re offline. Try again when you’re connected.');
   TR.busy = true; const p = TR.profs[trOther(row)];
   const q = ok ? sb.from('app_trainers').update({ status: 'accepted' }).eq('id', row.id).eq('trainer', uid()) : sb.from('app_trainers').delete().eq('id', row.id);
@@ -104,7 +109,8 @@ function renderClients() {
     <div class="seg" style="margin-top:0">${[['clients', 'Clients' + (reqs.length ? ' · ' + reqs.length : '')], ['inbox', 'Inbox' + (unread ? ' · ' + unread : '')]].map(([k, t]) => `<button class="${TR.seg === k ? 'on' : ''}" data-trseg="${k}">${t}</button>`).join('')}</div>`;
   if (TR.seg === 'inbox') h += `<div class="card" id="trInbox"><h3>Messages from clients</h3>${inbox.length ? inbox.map(chRowHtml).join('') : '<div class="muted">No messages yet. Open a client and tap Message to start.</div>'}</div>`;
   else {
-    if (reqs.length) h += `<div class="card" id="trReqs"><h3>Requests</h3>${reqs.map(({ r, p }) => `<div class="edrow frow">${frAv(p)}${frWho(p)}<button class="chip acc" data-trok="${r.id}">Accept</button><button class="chip" data-trno="${r.id}">Decline</button></div>`).join('')}</div>`;
+    h += coachApplyHtml();
+    if (reqs.length) h += `<div class="card" id="trReqs"><h3>Requests</h3>${reqs.map(({ r, p }) => `<div class="edrow frow" data-sfperson="${esc(p.id)}">${frAv(p)}${frWho(p)}<button class="chip acc" data-trok="${r.id}">Accept</button><button class="chip" data-trno="${r.id}">Decline</button></div>`).join('')}</div>`;
     h += `<div class="card" id="trClients"><h3>Your clients</h3>${cl.length ? cl.map(({ p }) => { const st = lbStats(LB.sums[p.id]);
       return `<div class="edrow frow" data-trview="${esc(p.id)}">${frAv(p)}<div class="edn"><b>${esc(frName(p))}</b><span>${st.today ? '🔥 Trained today' : st.lastT ? 'Last trained ' + frAgo(st.lastT) : '@' + esc(p.username)} · ${st.week} this week</span></div><span class="frchev">›</span></div>`; }).join('')
       : `<div class="muted">No clients yet. Give people your username, <b>@${esc(ME.username)}</b>. They add you from Friends → People → Add your coach, and the request shows up here.</div>`}</div>`;
@@ -158,7 +164,7 @@ function clientViewHtml() {
       : `<div class="muted">${esc(frName(p).split(' ')[0])} hasn’t got a plan yet. They can build one from their Workout tab, or you can write it for them.</div><button class="btn acc" data-tredit>Start their plan</button>`}</div>
       <div class="card" id="trLog"><h3>Recent sessions</h3>${ses.length ? ses.map(s => `<div class="hrow"><span>${fmtD(new Date(s.t), { weekday: 'short', month: 'short', day: 'numeric' })}</span><b style="flex:1">${esc(s.title)}</b><b class="acc2">${s.sets} sets</b></div>`).join('') : '<div class="muted">Nothing logged yet.</div>'}</div>`;
   }
-  return h + (v.loaded ? clientPhotosHtml(p, row, v) : '') + (row ? `<div class="foot"><button class="chip" data-trrm="${row.id}" style="color:#ff453a">Remove client</button></div>` : '');
+  return h + (v.loaded ? clientPhotosHtml(p, row, v) : '') + (row ? `<div class="foot"><button class="chip" data-trrm="${row.id}" style="color:#ff453a">Remove client</button>${SF.ready ? ` <button class="chip" data-sfperson="${esc(p.id)}">Block or report</button>` : ''}</div>` : '');
 }
 /* edit a client's plan with the routine editor (extras.js reads ED_FOR) */
 function trEdit() {
@@ -236,7 +242,7 @@ renderClients = function () { _renderClients(); if (!appOff() && sb) trHydratePh
 /* called by startFriends / stopFriends in friends.js */
 function startTrainer() {
   const c = cacheGet('gymp.trainers.' + uid()) || {};
-  Object.assign(TR, { rows: c.rows || [], profs: c.profs || {}, loaded: !!c.rows, busy: false, at: 0, sumAt: 0, seg: 'clients', view: null, vr: null });
+  Object.assign(TR, { rows: c.rows || [], profs: c.profs || {}, coach: null, loaded: !!c.rows, busy: false, at: 0, sumAt: 0, seg: 'clients', view: null, vr: null });
   $('navClients').hidden = ME.role !== 'trainer'; $('navCoach').hidden = ME.role === 'trainer'; if (tab === 'coach' && ME.role === 'trainer') showTab('workout'); if (typeof movePill === 'function') movePill();
   trPaint();
 }

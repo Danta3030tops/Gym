@@ -39,7 +39,7 @@ const stateKey = uid => 'gymp.v1.' + uid;
 function loadLocal(uid) { try { const d = JSON.parse(localStorage.getItem(stateKey(uid)) || 'null'); return d ? { ...blankState(), ...d, settings: { ...blankState().settings, ...(d.settings || {}) } } : blankState(); } catch (e) { return blankState(); } }
 function saveLocal(uid, st) { st.updated = Date.now(); try { localStorage.setItem(stateKey(uid), JSON.stringify(st)); } catch (e) { toast('Phone storage is full'); } }
 /* what this phone keeps about OTHER people (chats, friends, coach, clients): goes when you sign out. Your own workouts stay, in case they haven't synced. */
-function forgetPeople(id) { if (id) for (const k of ['chats', 'friends', 'trainers', 'board', 'nudged']) localStorage.removeItem(`gymp.${k}.${id}`); }
+function forgetPeople(id) { if (id) for (const k of ['chats', 'friends', 'trainers', 'board', 'nudged', 'blocks']) localStorage.removeItem(`gymp.${k}.${id}`); }
 /* everything this app keeps for one account */
 function forgetAccount(id) { if (id) for (const k of Object.keys(localStorage)) if (k.startsWith('gymp.') && k.includes(id)) localStorage.removeItem(k); }
 const initials = n => { const p = String(n || '?').trim().split(/\s+/); return ((p[0] || '?')[0] + (p[1] ? p[1][0] : (p[0] || '')[1] || '')).toUpperCase(); };
