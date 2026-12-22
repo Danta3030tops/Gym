@@ -5,7 +5,7 @@ A self-hosted PWA gym tracker for two people. Plain HTML/CSS/JS, no build step, 
 - **Live:** https://danta3030tops.github.io/Gym/ (capital G matters)
 - **Repo:** `Danta3030tops/Gym`, branch `main`, served by GitHub Pages from the repo root
 - **Backend:** Supabase project `xszyjrrrqpcciofrrfiu` (URL and publishable key are in `config.js`; the key is meant to be public, Row Level Security protects the data)
-- **Current version:** `gym-v22` (see `sw.js`)
+- **Current version:** `gym-v23` (see `sw.js`)
 
 ## Deploying
 
@@ -85,7 +85,11 @@ SVG figures animate between two poses per pattern: `P[key] = { A, B, props, temp
 
 No test framework. `dev/tests/smoke.py` (Playwright) loads the app with seeded data and a mock Supabase. See the docstring in that file. Serve with `python3 -m http.server 8765` from the repo root.
 
+`dev/tests/security.py` feeds both apps hostile data (a shared summary, a backup file, notifications) and checks nothing turns into markup or code. Run it after touching anything that shows other people's data.
+
 Things that bit before:
+- Both `index.html` files carry a Content-Security-Policy. No inline `on…=""` handlers and no new outside hosts without adding them there. The inline script in `public/index.html` is allowed by its sha256: recompute it after an edit (`security.py` checks). `page.wait_for_function` doesn't work under it; poll with `evaluate`.
+- Data written by another phone goes through `scrub()` (couple: `onLive`, `chClean`) or the `clean…` helpers (Spott) before it is kept or shown.
 - The profile picker needs about 500 ms before it's clickable in tests.
 - A variable used before its definition in `renderWorkout` blanks the whole screen; check the console for page errors after every change.
 
@@ -98,9 +102,9 @@ Things that bit before:
 - UI copy is plain and short. Units default to lb, with a kg toggle.
 - Design language: iOS-style translucent glass, dark by default, light and auto modes; per-profile accent via CSS variables set in `applyTheme()`.
 
-## Public version (`public/`)
+## Public version (`public/`): "Spott"
 
-A second app for anyone to sign up, built from this one, lives in `public/`. It has its own backend tables (`app_*`), service worker (`public/sw.js`, cache `gymp-v*`) and smoke test (`dev/tests/smoke-public.py` with `dev/tests/mock-public.js`). It loads `data.js`, `data-qxeen.js`, `figures.js`, `library.js` from the repo root read-only, so changes to those four files affect both apps. Read `dev/public-version/PROGRESS.md` before working on it. The meal plan is stored as a trailing `{ meals }` element of the `routine` array in `app_routines`: always write that row through `packRoutine()` or the meal plan is lost.
+A second app for anyone to sign up, built from this one, lives in `public/`. It has its own backend tables (`app_*`), service worker (`public/sw.js`, cache `gymp-v*`, now `gymp-v17`) and tests (`dev/tests/smoke-public.py` and `smoke-safety.py`, both with `dev/tests/mock-public.js`). It loads `data.js`, `data-qxeen.js`, `figures.js`, `library.js` from the repo root read-only, so changes to those four files affect both apps. Read `dev/public-version/PROGRESS.md` before working on it. The meal plan is stored as a trailing `{ meals }` element of the `routine` array in `app_routines`: always write that row through `packRoutine()` or the meal plan is lost.
 
 | File in `public/` | What's in it |
 |---|---|
@@ -113,9 +117,14 @@ A second app for anyone to sign up, built from this one, lives in `public/`. It 
 | `meals.js` | meal planner on the Fuel tab: macro tracking, meal plan, coach edits a client's meal plan |
 | `bigz.js` | Coach Bigz, the recorded voice coach (clips in `public/voice/bigz/`, phrases in its `manifest.json`); loaded last, wraps the pacer voice, rest timer, `logSet`, `afterLog`, `renderMore` |
 | `people.js` | profile pictures (public bucket `app-avatars`, `avUrl()` in `core.js`, `frAv()` in `friends.js`) and group invite links (`?g=<code>`); both stay hidden until `supabase-public-update-3.sql` has been run |
+| `safety.js` | blocking, reporting, delete my account, coach approval and the owner's review card in Settings (people in `app_admins`), and the "Spott has moved" notice (`movedTo` in `public/config.js`). Needs `supabase-public-update-5.sql` (run 22 Dec 2026) |
 | `foodsearch.js`, `foods.json` | food search in Log food / Add a food: 5,300 USDA foods (rebuilt by `dev/public-version/foods/build_foods.py`), recent foods, Jamaican names; "search online" uses edge function `food-search` (`dev/public-version/edge-food-search/`) |
-| `exlib.js`, `plan.js`, `autoplan.js` | "Generate a plan for me": exercise library with movement, equipment, difficulty, stress areas and swaps (`exlib.js`); the generator (every day keeps to its own muscles, split style in `settings.plan.split`) and progression rules as pure functions (`plan.js`, tested by `dev/tests/unit-plan.py`); wiring into the workout card, set logging and Settings (`autoplan.js`). Answers live in `settings.plan` (`gen: 2`, `auto`); a coach's plan edit sets `auto: false` (sync in `app.js`) |
+| `exlib.js`, `plan.js`, `autoplan.js` | "Generate a plan for me": exercise library with movement, equipment, difficulty, stress areas and swaps (`exlib.js`); the generator (every day keeps to its own muscles, split style in `settings.plan.split`) and progression rules as pure functions (`plan.js`, tested by `dev/tests/unit-plan.py`); wiring into the workout card, set logging and Settings (`autoplan.js`). Answers live in `settings.plan` (`gen: 3`, `auto`); a coach's plan edit sets `auto: false` (sync in `app.js`) |
 | `mymeals.js` | build your own meals on the Fuel tab, saved in `settings.myMeals`, shown first in food search |
+
+Spott's rules live in the database, not in the app: who may message, coach or see whom is enforced by policies and triggers (`supabase-public-update-*.sql`, newest last). The word filter is in update 5. Edge functions `login` and `food-search` are pasted by hand into the Gym Public project from `dev/public-version/edge-*/`; keep one copy of each.
+
+The logo is in `dev/public-version/logo/` (`spott-icon.svg`, `spott-wordmark.svg`): orange `#FF6A00`, black `#141414`. `dev/public-version/OWN-ADDRESS.md` has the steps for moving Spott to its own domain, and `build-site.py` next to it builds that site.
 
 ## Don't
 
