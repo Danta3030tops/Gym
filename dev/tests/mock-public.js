@@ -6,7 +6,7 @@
    It does NOT enforce row level security and has no realtime: extend it as later milestones need. */
 (function () {
   window.GYM_PUBLIC_CONFIG = { supabaseUrl: 'https://mock.supabase.co', supabaseAnonKey: 'mock-publishable-key-0123456789' };
-  const KEY = 'mockp.db', PK = { app_profiles: 'id', app_state: 'user_id', app_routines: 'user_id', app_public: 'user_id' };
+  const KEY = 'mockp.db', PK = { app_profiles: 'id', app_state: 'user_id', app_routines: 'user_id', app_public: 'user_id', app_coaches: 'user_id' };
   const load = () => JSON.parse(localStorage.getItem(KEY) || '{"users":[],"t":{},"seq":1}'), save = d => localStorage.setItem(KEY, JSON.stringify(d));
   const uuid = () => crypto.randomUUID(), now = () => new Date().toISOString();
   const USER_RE = /^[a-z0-9_.]{3,20}$/;
@@ -33,7 +33,7 @@
         const s = mk(u); setS(s, 'SIGNED_IN'); return { data: { user: s.user, session: s }, error: null };
       },
       async setSession({ access_token }) { const u = load().users.find(x => 't-' + x.id === access_token); if (!u) return { data: {}, error: { message: 'bad token' } }; const s = mk(u); setS(s, 'SIGNED_IN'); return { data: { user: s.user, session: s }, error: null }; },
-      async signOut() { setS(null, 'SIGNED_OUT'); return { error: null }; },
+      async signOut(o) { if (o && o.scope === 'others') { window.__othersOut = true; return { error: null }; } setS(null, 'SIGNED_OUT'); return { error: null }; },
       async getSession() { return { data: { session: getS() } }; },
       onAuthStateChange(cb) { subs.push(cb); return { data: { subscription: { unsubscribe() { } } } }; },
       async resetPasswordForEmail() { return { data: {}, error: null }; },
@@ -46,6 +46,8 @@
       const pals = (a, b) => T('app_friends').some(r => r.status === 'accepted' && ((r.requester === a && r.addressee === b) || (r.requester === b && r.addressee === a)));
       const member = (c, u) => T('app_members').some(x => x.conv_id === c && x.user_id === u), join = (c, u) => { if (!member(c, u)) T('app_members').push({ id: d.seq++, conv_id: c, user_id: u, last_read: now() }); };
       const conv = (kind, title) => { const c = { id: uuid(), kind, title, created_by: me, created_at: now(), last_at: now(), last_text: '', invite: null }; T('app_convs').push(c); return c.id; };
+      if (name === 'app_find_user') return ok(me ? T('app_profiles').filter(p => p.username === String(args.u || '').trim().toLowerCase()) : []);
+      if (name === 'app_client_state') { const r = T('app_trainers').find(x => x.trainer === me && x.client === args.c && x.status === 'accepted'), st = r && T('app_state').find(x => x.user_id === args.c); return ok(st ? { logs: st.data.logs || {}, photos: r.photos === 'yes' ? st.data.photos || {} : {} } : null); }
       if (name === 'app_photos_ask') { const r = T('app_trainers').find(x => x.trainer === me && x.client === args.c && x.status === 'accepted'); if (r && (r.photos || 'no') === 'no') r.photos = 'asked'; return ok(null); }
       if (name === 'app_photos_answer') { const r = T('app_trainers').find(x => x.client === me && x.trainer === args.t && x.status === 'accepted'); if (r) r.photos = args.ok ? 'yes' : 'no'; return ok(null); }
       if (name === 'app_open_chat') {
@@ -75,6 +77,23 @@
       if (name === 'app_group_join') {
         if (!me) return no('sign in'); const c = T('app_convs').find(v => v.invite && v.invite === args.tok && v.kind === 'group'); if (!c) return no('bad link');
         if (!member(c.id, me)) join(c.id, me); return ok(c.id);
+      }
+      /* supabase-public-update-5.sql: window.__no5 pretends it hasn't been run */
+      if (!window.__no5) {
+        const prof = id => T('app_profiles').find(p => p.id === id) || {}, admin = !!me && T('app_admins').some(a => a.user_id === me), cut = (t, f) => { d.t[t] = T(t).filter(x => !f(x)); };
+        const pair = (x, a, b) => (x === a && 1) || (x === b && 1), tell = (to, kind) => T('app_notes').push({ id: d.seq++, user_id: to, from_id: to, kind, body: '', data: {}, read: false, created_at: now() });
+        if (name === 'app_my_blocks') return ok(T('app_blocks').filter(b => b.blocker === me).map(b => prof(b.blocked)));
+        if (name === 'app_is_admin') return ok(admin);
+        if (name === 'app_block') { T('app_blocks').push({ blocker: me, blocked: args.p }); cut('app_friends', x => pair(x.requester, me, args.p) && pair(x.addressee, me, args.p)); cut('app_trainers', x => pair(x.client, me, args.p) && pair(x.trainer, me, args.p)); return ok(null); }
+        if (name === 'app_unblock') { cut('app_blocks', b => b.blocker === me && b.blocked === args.p); return ok(null); }
+        if (name === 'app_report') { const m = args.msg && T('app_messages').find(x => x.id === args.msg); T('app_reports').push({ id: d.seq++, reporter: me, about: args.p, msg_id: args.msg, said: m ? m.body : '', why: args.why, note: args.note, status: 'open', created_at: now() }); T('app_admins').forEach(a => tell(a.user_id, 'report')); return ok(null); }
+        if (name === 'app_coach_apply') { cut('app_coaches', c => c.user_id === me); T('app_coaches').push({ user_id: me, status: 'pending', gym: args.gym, cert: args.cert, about: args.about, asked_at: now() }); T('app_admins').forEach(a => tell(a.user_id, 'coach_ask')); return ok(null); }
+        if (/^app_admin_/.test(name) && !admin) return no('not allowed');
+        if (name === 'app_admin_inbox') return ok({ reports: T('app_reports').filter(x => x.status === 'open').map(x => ({ ...x, name: prof(x.about).username, by_name: prof(x.reporter).username })), coaches: T('app_coaches').filter(c => c.status === 'pending').map(c => ({ ...c, name: prof(c.user_id).username })), suspended: T('mock_banned').map(b => ({ id: b.id, name: prof(b.id).username })) });
+        if (name === 'app_admin_coach') { const c = T('app_coaches').find(x => x.user_id === args.p); c.status = args.ok ? 'approved' : 'declined'; tell(args.p, args.ok ? 'coach_ok' : 'coach_no'); return ok(null); }
+        if (name === 'app_admin_report') { const x = T('app_reports').find(q => q.id === args.r); x.status = 'done'; x.outcome = args.act; if (args.act === 'delete') cut('app_messages', m => m.id === x.msg_id); if (args.act === 'suspend') T('mock_banned').push({ id: x.about }); return ok(null); }
+        if (name === 'app_admin_suspend') { cut('mock_banned', b => b.id === args.p); return ok(null); }
+        if (name === 'app_delete_me') { if (window.__mockFiles && window.__mockFiles.length) return no('files left'); d.users = d.users.filter(u => u.id !== me); for (const t of Object.keys(d.t)) cut(t, x => [x.id, x.user_id, x.sender, x.requester, x.addressee, x.client, x.trainer, x.from_id].includes(me)); return ok(null); }
       }
       return { data: null, error: { message: 'mock: unknown rpc ' + name } };
     }
@@ -123,6 +142,6 @@
       return u ? { data: { access_token: 't-' + u.id, refresh_token: 'r-' + u.id }, error: null } : { data: { error: 'Invalid login credentials' }, error: { message: 'non-2xx' } };
     } };
     return { auth, rpc, from, functions, channel() { const ch = { on() { return ch; }, subscribe() { return ch; }, send() { return Promise.resolve('ok'); } }; return ch; }, removeChannel() { },
-      storage: { from: () => ({ upload: async () => ({ error: null }), download: async () => ({ data: null, error: 'x' }), remove: async () => ({}) }) } };
+      storage: { from: () => ({ upload: async () => ({ error: null }), download: async () => ({ data: null, error: 'x' }), list: async () => ({ data: (window.__mockFiles || []).map(name => ({ name })), error: null }), remove: async ps => { window.__mockFiles = (window.__mockFiles || []).filter(f => !ps.some(p => p.endsWith('/' + f))); return { error: null }; } }) } };
   } };
 })();

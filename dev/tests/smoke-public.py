@@ -5,7 +5,7 @@ Run from the repo root (same setup as smoke.py):
 mock-public.js replaces window.supabase and sets the config, so nothing touches a real database.
 No fixed sleeps: every step waits for what it expects (until / has), so a slow machine only makes it slower, never flaky."""
 import os, time, re, base64
-from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
+from playwright.sync_api import sync_playwright
 here = os.path.dirname(os.path.abspath(__file__)); mock = open(os.path.join(here, 'mock-public.js')).read()
 URL = 'http://localhost:8765/public/'
 with sync_playwright() as p:
@@ -18,14 +18,12 @@ with sync_playwright() as p:
             except Exception: time.sleep(0.2)
         route.abort()
     ctx.route(URL.split('/public')[0] + '/**', serve)
-    errs = []; A = ctx.new_page(); A.on('pageerror', lambda e: errs.append(str(e))); A.set_default_timeout(10000)
+    errs = []; A = ctx.new_page(); A.on('pageerror', lambda e: errs.append(str(e))); A.on('console', lambda m: errs.append(m.text) if 'Content Security Policy' in m.text and 'mock.supabase.co' not in m.text else None); A.set_default_timeout(10000)
     shot = lambda n: (A.wait_for_timeout(450), A.screenshot(path=os.path.join(here, f'last-run-public-{n}.png')))  # the pause lets tab and card animations finish
     db = lambda: A.evaluate("JSON.parse(localStorage.getItem('mockp.db'))")
     def until(c, msg='condition not met', timeout=8000, page=None):  # wait for a JS expression (str) or a python callable to turn true; AssertionError(msg) on timeout
         pg = page or A
-        if isinstance(c, str):
-            try: return pg.wait_for_function(c, timeout=timeout)
-            except PWTimeout: raise AssertionError(msg)
+        if isinstance(c, str): js = c; c = lambda: pg.evaluate('!!(' + js + ')')  # not wait_for_function: the app's Content-Security-Policy blocks the eval it uses
         end = time.time() + timeout / 1000
         while True:
             try:
@@ -41,7 +39,7 @@ with sync_playwright() as p:
     def nx(sel='[data-obnext]'):  # Continue in the setup flow, and wait for the next step to be drawn
         i = A.evaluate('OB.i'); A.click(sel); until(f'OB.i > {i}', 'setup should move to the next step')
     def reload():  # wait until the page has settled on the sign-in screen, setup, or the app
-        A.reload(); A.wait_for_function("document.querySelector('#auth.show,#onb.show') || !document.body.classList.contains('out')", timeout=15000)
+        A.reload(); until("document.querySelector('#auth.show,#onb.show') || !document.body.classList.contains('out')", 'page should settle', timeout=15000)
     A.goto(URL); A.evaluate("localStorage.clear()"); reload()
     assert A.is_visible('#auth.show'), 'sign-in screen should show when signed out'
     assert not A.is_visible('.wrap'), 'app must be hidden while signed out'
@@ -220,7 +218,7 @@ with sync_playwright() as p:
     A.click('[data-buildplan]'); until(lambda: A.is_visible('#onb.show') and A.is_visible('#onb [data-goal]'), 'plan builder opens')
     A.click('#onb [data-goal="strength"]'); nx('#onb [data-obnext]'); nx('#onb [data-obnext]')
     A.click('#onb [data-wd="6"]'); nx('#onb [data-obnext]'); nx('#onb [data-obnext]'); nx('#onb [data-obnext]'); A.click('#obDone')
-    until(lambda: A.locator('#days button').count() == 5 and A.locator('#list .card').count() == 6, 'coach now has a 5-day plan incl. Saturday')
+    until(lambda: A.locator('#days button').count() == 5 and A.locator('#list .card').count() == A.evaluate('DAYS[cur].slots.length') and A.evaluate("DAYS.some(d => d.d === 'Sat')"), 'coach now has a 5-day plan incl. Saturday')  # how many exercises depends on which weekday this runs
 
     # friends (milestone 3): add by username, accept / decline / cancel / remove. Signed in as coach.kay here.
     fr = lambda: db()['t'].get('app_friends', [])
@@ -364,6 +362,8 @@ with sync_playwright() as p:
     A.click('[data-tradd]'); A.fill('#trUser', 'coach.kay'); A.click('[data-trsend]'); until(lambda: len(tr()) == 1, 'coach request is sent again')
     # the coach sees the request with a badge on the Clients tab, and accepts
     signin('coach@example.com'); until(lambda: A.inner_text('#trBadge') == '1', 'coach request badge')
+    openC(); A.click('[data-trok]'); has('#toast', 'once you’re approved'); assert A.is_visible('#trApply [data-trapply]'), 'a new coach is asked for their details'
+    A.evaluate("() => { const d = JSON.parse(localStorage.getItem('mockp.db')); d.t.app_coaches = [{ user_id: session.user.id, status: 'approved' }]; localStorage.setItem('mockp.db', JSON.stringify(d)); return loadTrainers(); }"); until(lambda: A.locator('#trApply').count() == 0, 'approved')  # smoke-safety.py goes through the approval itself
     openC(); has('#trReqs', 'Test Person'); A.click('[data-trok]')
     until(lambda: tr()[0]['status'] == 'accepted' and A.locator('#trClients .frow').count() == 1 and not A.is_visible('#trReqs') and not A.is_visible('#trBadge') and len(kinds('trainer_ok')) == 1, 'coach accepts the client')
     # open the client: stats, plan, recent sessions
