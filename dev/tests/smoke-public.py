@@ -167,6 +167,10 @@ with sync_playwright() as p:
     for t in ['history', 'body', 'fuel', 'more', 'workout']:
         go(t); until(lambda: A.is_visible(f'#t-{t}.on'), t)
         if t == 'history':
+            # the 3D people (body.js): on the muscle map, and one movement for every exercise in the library
+            A.click('[data-hseg="muscles"]'); until("document.querySelectorAll('[data-side] canvas').length === 2 && !BODY.off()", 'the muscle map should show the 3D person, front and back', timeout=20000)
+            assert A.evaluate("(() => { const v = document.querySelector('[data-side=front]'), r = v.getBoundingClientRect(), at = (x, y) => BODY.pick(v, { clientX: r.left + r.width * x, clientY: r.top + r.height * y }); return [at(.42, .25), at(.42, .53), at(.02, .02)].join() })()") == 'chest,quads,', 'a tap on the map finds the muscle'
+            assert A.evaluate("LIB_ALL.filter(o => !FIG3D.PACK[FIG3D.figPick(o.pat, o.n)]).length + Object.keys(P).filter(k => !FIG3D.PACK[k]).length") == 0, 'every exercise has a 3D movement'
             for seg in ['muscles', 'prs', 'weeks']: A.click(f'[data-hseg="{seg}"]')
             assert A.locator('[data-hseg]').count() == 3, 'no scoreboard yet'
         if t == 'more': has('#more', '@test_user'); shot('7-more')
