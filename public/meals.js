@@ -45,7 +45,7 @@ function mealsTopHtml() {
 function foodSheet(mode, back) { // mode: 'log' (eaten today) or 'plan:<meal index>'
   openSheet(`<h3>${mode === 'log' ? 'Log food' : 'Add a food'}</h3><div class="sub">${mode === 'log' ? 'Adds to ' + (fuelDate === todayKey() ? 'today' : 'that day') + '. Only the name is needed; fill in what you know.' : esc(MLW.meals[+mode.split(':')[1]].n)}</div>
     <label class="fld">Food<input id="mfN" maxlength="60" placeholder="e.g. Chicken and rice"></label>
-    <div class="grid2" style="margin-top:8px">${MACROS.map(([k, t, u]) => `<label class="fld">${t} (${u})<input id="mf_${k}" inputmode="decimal" placeholder="${k === 'cal' ? 'blank = worked out' : '0'}"></label>`).join('')}</div>
+    <div class="grid2" style="margin-top:8px">${MACROS.map(([k, t, u]) => `<label class="fld">${t} (${u})<input id="mf_${k}" inputmode="decimal" placeholder="${k === 'cal' ? 'auto' : '0'}"></label>`).join('')}</div>
     <button class="btn acc" data-mlsave="${mode}">Save</button>${back ? '<button class="btn ghost" data-mleditback>Back</button>' : ''}`);
   setTimeout(() => { const el = $('mfN'); if (el) el.focus(); }, 350);
 }

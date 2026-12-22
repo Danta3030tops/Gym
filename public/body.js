@@ -32,7 +32,7 @@ const BODY = (() => {
   function exercise(el, pat, t, name, up, ms, still) {
     if (bad) return false; const key = keyOf(pat, name); if (!key) return false; const w = who(); if (!ready(w)) { if (waiting(w)) { if (el.innerHTML) el.textContent = ''; return true; } return false; }
     const [W, H] = sizeOf(el); if (W < 8 || H < 8) return true; const M = F.PACK[key]; let k = t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
-    if (M.cyc) { if (ms != null) { const T = P[pat].tempo, f = ms / 1000 / (T[0] + T[1] + T[2]) % 1; up = f < .5; t = up ? f * 2 : 2 - f * 2; } k = t; }
+    if (M.cyc) { if (ms != null) { const T = P[pat].tempo, f = ms / 1000 / (M.sec || T[0] + T[1] + T[2]) % 1; up = f < .5; t = up ? f * 2 : 2 - f * 2; } k = t; }
     if (still) { const sig = [key, w, W, H, TH.acc, document.documentElement.dataset.mode].join(); if (el.__still === sig && el.firstElementChild) return true; if (tick !== ms) { tick = ms; fresh = 0; } if (++fresh > 3) return true; /* a long list fills in a few at a time */ el.__still = sig; k = M.cyc ? .15 : .55; up = true; } else el.__still = null;
     const s0 = now(); try { const cam = camOf(key, w, W / H, el.__turn || 0, el.__tilt || 0), R = stage.people[w].rig; put(el, { who: w, pose: F.poseOf(M, k, R, up !== false), act: M.act, gear: M.gear, cam, focus: cam.at }, W, H); if (++runs > 4) cost += (now() - s0 - cost) * .1; return true; } catch (e) { if (!stage) return false; console.error('figure', key, e); bad = true; return false; }
   }

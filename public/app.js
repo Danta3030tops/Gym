@@ -11,6 +11,7 @@ const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); r
 const weekKeyOf = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); const g = (x.getDay() + 6) % 7; return dk(addDays(x, -g)); };
 const monthKey = d => d.getFullYear() + '-' + pad(d.getMonth() + 1);
 const fmtD = (d, o = { month: 'short', day: 'numeric' }) => d.toLocaleDateString(undefined, o);
+const fmtDw = d => fmtD(d, { weekday: 'short', month: 'short', day: 'numeric', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: '2-digit' }) }); // the year only when it isn't this one
 const fmtMonth = k => { const [y, m] = k.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }); };
 const fmtT = s => Math.floor(s / 60) + ':' + pad(Math.max(0, Math.floor(s % 60)));
 const exId = ex => ex.n.toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -409,7 +410,7 @@ function exHistSheet(si) {
     body = `<div class="stats"><div class="stat"><b>${best}</b><span>Best ${timed ? 'secs' : unit()}</span></div><div class="stat"><b class="${best > first ? 'up' : ''}">${best - first >= 0 ? '+' : ''}${best - first}</b><span>Since start</span></div><div class="stat"><b>${h.length}</b><span>Sessions</span></div></div>` +
       lineChart(pts, { title: timed ? 'Longest set each session (sec)' : 'Heaviest set each session' }) +
       (!timed && pts.some(p => p.y) ? (() => { const ep = h.map(x => ({ x: x.t, y: Math.round(Math.max(...x.sets.map(s => e1rm(+s.w || 0, +s.r || 0)))) })).filter(p => p.y); return ep.length ? `<div class="e1note">Estimated 1-rep max <b>${ep[ep.length - 1].y} ${unit()}</b> <span>best ${Math.max(...ep.map(p => p.y))}</span></div>` + lineChart(ep, { title: 'Estimated 1-rep max (from your best set each session)' }) : ''; })() : '') +
-      `<div style="margin-top:8px">` + h.slice().reverse().slice(0, 15).map(x => `<div class="hrow"><span>${fmtD(new Date(x.t), { weekday: 'short', month: 'short', day: 'numeric', year: '2-digit' })}</span><b>${x.sets.map(s => fmtSet(x.timed, s)).join(' · ')}</b></div>`).join('') + `</div>`;
+      `<div style="margin-top:8px">` + h.slice().reverse().slice(0, 15).map(x => `<div class="hrow"><span>${fmtDw(new Date(x.t))}</span><b>${x.sets.map(s => fmtSet(x.timed, s)).join(' · ')}</b></div>`).join('') + `</div>`;
   }
   openSheet(`<h3>${esc(ex.n)}</h3><div class="sub">Weight progress over time</div>${body}`);
 }
@@ -529,7 +530,7 @@ function renderWeeks() {
         exs.map(x => `<div class="wex"><b>${esc(x.n)}</b><span>${x.sets.filter(Boolean).map(s => fmtSet(x.timed, s)).join(', ')}</span></div>`).join('') + `</div>`;
     }).join('');
     return `<div class="wk ${idx === 0 ? 'open' : ''}"><button data-wk>
-      <div class="wt"><b>${wk === curWeek ? 'This week' : 'Week of ' + fmtD(s, { month: 'short', day: 'numeric', year: 'numeric' })}</b><span>${fmtD(s)} – ${fmtD(e)} · ${st.sets} sets · ${st.vol.toLocaleString()} ${unit()}${bw.length ? ` · BW ${(bw.reduce((a, b) => a + b, 0) / bw.length).toFixed(1)}` : ''}</span></div>
+      <div class="wt"><b>${wk === curWeek ? 'This week' : 'Week of ' + fmtD(s, { month: 'short', day: 'numeric', year: 'numeric' })}</b><span>${fmtD(s)} – ${fmtD(e)} · ${st.sets} sets · ${st.vol.toLocaleString()}\u00a0${unit()}${bw.length ? `\u00a0· BW\u00a0${(bw.reduce((a, b) => a + b, 0) / bw.length).toFixed(1)}` : ''}</span></div>
       <div class="dots">${DAYS.map((_, i) => `<i class="${dayAny(wk, i) ? 'on' : ''}"></i>`).join('')}</div></button>
       <div class="body">${days}</div></div>`;
   }).join('');
@@ -560,12 +561,12 @@ async function renderBody() {
     <label class="fld">Arms (in)<input id="bArms" inputmode="decimal" value="${esc(te.arms ?? '')}" placeholder="optional"></label>
     <label class="fld">Thighs (in)<input id="bThighs" inputmode="decimal" value="${esc(te.thighs ?? '')}" placeholder="optional"></label>
     <label class="fld">Hips / glutes (in)<input id="bHips" inputmode="decimal" value="${esc(te.hips ?? '')}" placeholder="optional"></label></div>
-    <label class="fld" style="margin-top:10px">Note<input id="bNote" value="${esc(te.note ?? '')}" placeholder="optional, e.g. felt strong, slept bad"></label>
+    <label class="fld" style="margin-top:10px">Note<input id="bNote" value="${esc(te.note ?? '')}" placeholder="optional, e.g. slept badly"></label>
     <button class="btn acc" id="bSave">Save</button></div>`;
   h += `<div class="card"><h3>Weight trend</h3>
     <div class="stats"><div class="stat"><b>${last ? last.y : '—'}</b><span>Current ${unit()}</span></div><div class="stat"><b>${sg(dlt(last, ago30))}</b><span>30 days</span></div><div class="stat"><b>${sg(dlt(last, first))}</b><span>Since start</span></div></div>
     ${pts.length ? lineChart(pts, { title: `Bodyweight (${unit()})` }) : '<div class="muted">Log your weight a few times a week (same time, ideally in the morning) to see a trend.</div>'}
-    ${list.length ? `<div style="margin-top:8px">${list.slice().reverse().slice(0, 12).map(d => { const b = S.body[d]; return `<div class="hrow"><span>${fmtD(parseDk(d), { weekday: 'short', month: 'short', day: 'numeric', year: '2-digit' })}</span><b>${esc(b.w)} ${unit()}${b.waist ? ` · W ${esc(b.waist)}"` : ''}${b.hips ? ` · H ${esc(b.hips)}"` : ''}${b.bf ? ` · ${esc(b.bf)}%` : ''}</b><button class="x" data-bdel="${esc(d)}">✕</button></div>${b.note ? `<div class="muted" style="font-size:12px;margin:-4px 0 6px 2px">${esc(b.note)}</div>` : ''}`; }).join('')}${list.length > 12 ? `<div class="muted" style="font-size:12px;padding-top:6px">+ ${list.length - 12} older entries (all included in export)</div>` : ''}</div>` : ''}
+    ${list.length ? `<div style="margin-top:8px">${list.slice().reverse().slice(0, 12).map(d => { const b = S.body[d]; return `<div class="hrow"><span>${fmtDw(parseDk(d))}</span><b>${esc(b.w)} ${unit()}${b.waist ? ` · W ${esc(b.waist)}"` : ''}${b.hips ? ` · H ${esc(b.hips)}"` : ''}${b.bf ? ` · ${esc(b.bf)}%` : ''}</b><button class="x" data-bdel="${esc(d)}">✕</button></div>${b.note ? `<div class="muted" style="font-size:12px;margin:-4px 0 6px 2px">${esc(b.note)}</div>` : ''}`; }).join('')}${list.length > 12 ? `<div class="muted" style="font-size:12px;padding-top:6px">+ ${list.length - 12} older entries (all included in export)</div>` : ''}</div>` : ''}
   </div>`;
   h += measureCard();
   // photos

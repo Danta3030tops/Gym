@@ -227,7 +227,7 @@ function extraChips(sl, ex, si) {
 }
 function noteHtml(si, id, last) {
   const e = entry(curWeek, cur, id), v = e && e.note || '';
-  return `${last && last.note ? `<div class="last">Last note: ${esc(last.note)}</div>` : ''}<textarea class="note ${v ? '' : 'shut'}" data-note="${si}" rows="1" aria-label="Note" placeholder="How did it feel? Which band or seat setting?">${esc(v)}</textarea>`;
+  return `${last && last.note ? `<div class="last">Last note: ${esc(last.note)}</div>` : ''}<textarea class="note ${v ? '' : 'shut'}" data-note="${si}" rows="1" aria-label="Note" placeholder="How did it feel? Band or seat?">${esc(v)}</textarea>`;
 }
 function workWeight(si) {
   const inp = document.querySelector(`[data-w="${si}:0"]`); const id = exId(exOf(cur, si));
@@ -355,7 +355,7 @@ function renderPRs() {
   histHero('Records', prs.length ? `${prs.length} record${prs.length === 1 ? '' : 's'} hit so far` : 'Your first one is waiting'); let h = '<div id="prTop"></div>';
   if (!ids.length) h += `<div class="card muted">Log a few sessions and your best lifts show up here. Beat one and you'll know about it 🏆</div>`;
   if (prs.length) h += `<div class="card"><h3>Recent PRs</h3>${prs.slice(0, 8).map(p => `<div class="hrow"><span>${fmtD(new Date(p.t), { month: 'short', day: 'numeric' })}</span><b style="flex:1">${esc(p.n)}</b><b class="acc2">${p.w}×${p.r}</b></div>`).join('')}</div>`;
-  if (ids.length) h += `<div class="card"><h3>Best lifts</h3>${ids.map(id => { const b = best[id]; return `<div class="hrow"><b style="flex:1">${esc(b.n)}</b><span>${b.w} ${unit()} × ${b.r}<br><small>est. 1RM ${b.e} · ${fmtD(new Date(b.t), { month: 'short', day: 'numeric', year: '2-digit' })}</small></span></div>`; }).join('')}</div>`;
+  if (ids.length) h += `<div class="card"><h3>Best lifts</h3>${ids.map(id => { const b = best[id]; return `<div class="hrow"><b style="flex:1">${esc(b.n)}</b><span>${b.w} ${unit()} × ${b.r}<br><small>est. 1RM ${b.e} · ${fmtDw(new Date(b.t)).replace(/^\w+, /, '')}</small></span></div>`; }).join('')}</div>`;
   $('histBody').innerHTML = h;
 }
 let histSeg = 'weeks';
@@ -504,7 +504,7 @@ let recapBlob = null, recapMonth = null;
 async function recapSheet(mk) {
   recapMonth = mk || monthKey(new Date());
   const thisM = monthKey(new Date()), lastM = monthKey(addDays(parseDk(thisM + '-01'), -1));
-  openSheet(`<h3>Monthly recap</h3><div class="row" style="gap:6px;margin-bottom:10px">${[thisM, lastM].map(m => `<button class="chip ${m === recapMonth ? 'on' : ''}" data-recapm="${m}">${fmtMonth(m)}</button>`).join('')}</div><div id="recapImg" class="muted">Drawing…</div>`);
+  openSheet(`<h3>Monthly recap</h3><div class="row" style="gap:6px;margin:12px 0 10px">${[thisM, lastM].map(m => `<button class="chip ${m === recapMonth ? 'on' : ''}" data-recapm="${m}">${fmtMonth(m)}</button>`).join('')}</div><div id="recapImg" class="muted">Drawing…</div>`);
   recapBlob = await drawRecap(recapMonth);
   const u = URL.createObjectURL(recapBlob);
   $('recapImg').innerHTML = `<img class="bigimg" src="${u}" alt="Recap card"><div class="grid2"><button class="btn acc" data-recapshare>Share</button><button class="btn" data-recapsave>Save</button></div>`;
@@ -549,7 +549,7 @@ function renderFuel() {
   const days7 = Array.from({ length: 7 }, (_, i) => dk(addDays(d, -i))).filter(x => (S.fuel || {})[x]);
   if (days7.length) {
     const avg = k => { const v = days7.map(x => num(fuelOf(x)[k])).filter(Boolean); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : '—'; };
-    h += `<div class="card"><h3>7-day average</h3><div class="stats" style="grid-template-columns:repeat(4,1fr)"><div class="stat"><b>${avg('cal')}</b><span>kcal</span></div><div class="stat"><b>${avg('protein')}</b><span>protein g</span></div><div class="stat"><b>${avg('water')}</b><span>glasses</span></div><div class="stat"><b>${avg('steps')}</b><span>steps</span></div></div></div>`;
+    h += `<div class="card"><h3>7-day average</h3><div class="stats" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div class="stat"><b>${avg('cal')}</b><span>kcal</span></div><div class="stat"><b>${avg('protein')}</b><span>protein</span></div><div class="stat"><b>${avg('water')}</b><span>glasses</span></div><div class="stat"><b>${avg('steps')}</b><span>steps</span></div></div></div>`;
   }
   h += `<div class="card"><h3>Goals</h3><div class="grid2">
     <label class="fld">Calories / day<input inputmode="numeric" data-goal="cal" value="${g.cal || ''}" placeholder="use calculator"></label>
@@ -573,7 +573,7 @@ function calcSheet() {
       <label class="fld">Height (ft)<input id="cFt" inputmode="numeric" value="${c.ft || ''}" placeholder="5"></label>
       <label class="fld">Height (in)<input id="cIn" inputmode="numeric" value="${c.inch ?? ''}" placeholder="8"></label>
       <label class="fld">Weight (${unit()})<input id="cW" inputmode="decimal" value="${bw}"></label>
-      <label class="fld">Activity<select id="cAct">${[[1.375, 'Light: gym 3x'], [1.55, 'Moderate: gym 4–5x'], [1.725, 'Very active job + gym']].map(([v, l]) => `<option value="${v}" ${num(c.act || 1.55) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="fld">Activity<select id="cAct">${[[1.375, 'Gym 3x a week'], [1.55, 'Gym 4–5x'], [1.725, 'Gym + active job']].map(([v, l]) => `<option value="${v}" ${num(c.act || 1.55) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     </div>
     <label class="fld" style="margin-top:10px">Goal<select id="cGoal">${[['lose', 'Lose fat'], ['tone', 'Recomp / tone (slight deficit)'], ['keep', 'Maintain'], ['gain', 'Build muscle (lean gain)']].map(([v, l]) => `<option value="${v}" ${(c.goal || defGoal) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     <button class="btn acc" data-calcgo>Calculate</button><div id="cOut"></div>`);

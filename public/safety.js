@@ -69,7 +69,7 @@ function sfMsgSheet(m) {
 function sfDeleteSheet() {
   openSheet(`<h3>Delete your account?</h3><div class="sub">Your profile, workouts, plans, photos, messages, friends and coach link are deleted for good. This can’t be undone. If you want to keep your workouts, download a full backup first.</div>
     <label class="fld">Your password, to confirm<input type="password" id="sfPass" autocomplete="current-password" maxlength="200"></label><div class="muted" id="sfMsg" role="alert" style="min-height:18px;margin:8px 0"></div>
-    <button class="btn" data-sfdelyes style="background:#ff453a;color:#fff">Delete my account</button><button class="btn ghost" data-sheetclose>Keep my account</button>`);
+    <button class="btn" data-sfdelyes style="background:#d32517;color:#fff">Delete my account</button><button class="btn ghost" data-sheetclose>Keep my account</button>`);
 }
 async function sfFilesGone(id) { // the database refuses to delete the account while any of its files are left
   for (const b of ['app-photos', 'app-avatars']) for (let i = 0; i < 20; i++) {
