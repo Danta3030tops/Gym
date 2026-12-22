@@ -26,6 +26,13 @@ with sync_playwright() as p:
     check(lib['n'] >= 60, f"library has {lib['n']} exercises, want 60+")
     check(not lib['badPat'] and not lib['bad'] and lib['dup'] == 0, f'library entries are well formed: {lib}')
 
+    # corrected form tips: the old wording is gone from the app, is swapped in plans saved with it, and typed tips stay
+    t = J("""(() => { const all = [...LIB_ALL, ...[...DAYS_KING, ...DAYS_QXEEN].flatMap(d => d.slots.flatMap(s => s.opts)), ...Object.keys(EX_CUE).map(n => ({ n, cues: EX_CUE[n] }))];
+      return { left: all.flatMap(o => o.cues.filter(c => fixTips(o.n, [c])[0] !== c).map(c => o.n + ': ' + c)), long: all.flatMap(o => o.cues.filter(c => c.length > 130)), empty: all.filter(o => !o.cues.length).map(o => o.n), n: Object.keys(TIP_FIX).length,
+        back: fixTips('45° Back Extension', ['Round slightly for the hamstrings, flat back for the glutes', 'my own tip']), other: fixTips('Battle Ropes', ['Hips low']), climb: fixTips('Mountain Climbers', ['Hips low']) } })()""")
+    check(t['n'] > 60 and not t['left'] and not t['long'] and not t['empty'], f"tips: {t['n']} corrections, old wording left: {t['left']}, too long: {t['long']}, without tips: {t['empty']}")
+    check('flat back' in t['back'][0] and t['back'][1] == 'my own tip' and t['other'] == ['Hips low'] and t['climb'] != ['Hips low'], f'tips in saved plans: {t}')
+
     # 1. bodyweight-only beginner, 2 days
     r = J("(() => { const pl = generatePlan({ goal: 'general', level: 'new', equip: 'body', mins: 45, avoid: [], wds: [1, 4] }); return { days: pl.map(d => d.title), eq: [...new Set(U.ex(pl).map(n => exMeta(n).eq))], maxD: Math.max(...U.ex(pl).map(n => exMeta(n).d)), n: pl.map(d => d.slots.length), sets: [...new Set(pl.flatMap(d => d.slots.map(s => s.sets)))], reps: [...new Set(pl.flatMap(d => d.slots.filter(s => !s.time).map(s => s.reps)))] }; })()")
     check(r['days'] == ['Full Body A', 'Full Body B'], f'bodyweight beginner, 2 days: full body, so each muscle gets two sessions, got {r["days"]}')
