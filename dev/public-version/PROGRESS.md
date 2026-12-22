@@ -315,6 +315,15 @@ Pick up at milestone 2. Notes for it:
 - Port by copying `app.js`, `extras.js`, `coach.js`, `motion.js` into `public/` and replacing the two-profile parts listed in PLAN.md. Leave partner-only features (partner mode, shared timer, couple chat) out until milestone 4 turns them into friends features.
 - `showHome()` in `auth.js` is a placeholder to replace.
 
+## Form fixes and screen fixes (22 Dec 2026, v20)
+
+- The owner found clipping and wrong form in v19 (barbell row, dumbbell row, trap bar, back squat arm, dumbbells behind the body in the dumbbell squat). The v19 check had skipped the legs and clothes. Since then every movement was compared with published guides (`figures3d/FORM.md`) and redone where it differed: 226 movements, both people.
+- New versions so each exercise name shows its own movement: dumbbell squat, wall sit, walking lunge, pendulum squat, leg press foot positions, Smith sumo, thrust and bridge versions, superman, glute-ham raise, slow climbers and more.
+- `check.js` now covers legs, clothes, gear, feet under the floor, joint limits, arms rolling on their own and jumps between frames.
+- A movement can set its own cycle time (`sec`, used by `body.js`): burpee, climber, bike, jumping jack, walking lunge.
+- Screens: checked at 390 px light and 360 px dark. Fixed the "Reps left in the tank?" label, half-hidden chat header, cut-off names, faint favorite stars, confetti over the record text and rows that ran past the card. All in the last block of `look.css`.
+- The look (design B) is final.
+
 ## 3D exercise figures (22 Dec 2026, v19)
 
 - All 152 movements plus 28 equipment versions, each checked by numbers (joints, balance, contact, clipping, skin stretch) and by eye, front and back, on the man and the woman. Used on the workout card, form guide (drag to turn), exercise lists, pacer, warm-up and muscle map.
