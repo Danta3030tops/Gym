@@ -126,11 +126,11 @@ function renderMuscles() {
   const { tot, by } = muscleSets(s => s.t >= start && s.t < end);
   const rows = MUSCLES.map(([k, n, t]) => ({ k, n, t, v: Math.round((tot[k] || 0) * 2) / 2 })).sort((a, b) => b.v - a.v || b.t - a.t);
   const behind = rows.filter(r => r.v < r.t * .5 && ['chest', 'upperback', 'lats', 'shoulders', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes', 'abs'].includes(r.k) && mmWeek === 0);
-  let h = `<div class="dayhead"><div><h2>Muscles worked</h2><div class="sub">Hard sets per muscle · ${mmWeek ? 'last week' : 'this week'}</div></div>
-    <div class="seg mini">${[[0, 'This wk'], [1, 'Last wk']].map(([v, l]) => `<button class="${mmWeek === v ? 'on' : ''}" data-mmwk="${v}">${l}</button>`).join('')}</div></div>`;
+  histHero('Muscles', 'Hard sets per muscle ' + (mmWeek ? 'last week' : 'this week')); let h = `
+    <div class="seg">${[[0, 'This week'], [1, 'Last week']].map(([v, l]) => `<button class="${mmWeek === v ? 'on' : ''}" data-mmwk="${v}">${l}</button>`).join('')}</div>`;
   h += `<div class="card mmcard">${bodySVG(tot)}<div class="mmleg"><span><i class="mm l1"></i>Started</span><span><i class="mm l2"></i>Building</span><span><i class="mm l3"></i>On target</span><span><i class="mm l4"></i>Above</span></div></div>`;
-  if (behind.length && Object.keys(tot).length) h += `<div class="card mmtip">💡 Behind this week: <b>${behind.slice(0, 3).map(r => r.n).join(', ')}</b>. Tap a muscle to see what hit it.</div>`;
-  h += `<div class="card"><h3>Sets per muscle</h3><div class="mmrows">${rows.map(r => `<button class="mmrow" data-mus="${r.k}"><span>${r.n}</span><div class="mmbar"><i style="width:${Math.min(100, r.v / r.t * 100)}%" class="${r.v >= r.t ? 'full' : ''}"></i><em style="left:${Math.min(100, 100 / 1.3)}%"></em></div><b>${r.v || '·'}<small>/${r.t}</small></b></button>`).join('')}</div>
+  if (behind.length && Object.keys(tot).length) h += `<div class="card mmtip">Behind this week: <b>${behind.slice(0, 3).map(r => r.n).join(', ')}</b>. Tap a muscle to see what hit it.</div>`;
+  h += `<div class="card"><h3>Sets per muscle</h3><div class="mmrows">${rows.map(r => `<button class="mmrow" data-mus="${r.k}"><span>${r.n}</span><div class="mmbar"><i data-gb="m-${r.k}" style="width:${Math.min(100, r.v / r.t * 100)}%" class="${r.v >= r.t ? 'full' : ''}"></i><em style="left:${Math.min(100, 100 / 1.3)}%"></em></div><b>${r.v || '·'}<small>/${r.t}</small></b></button>`).join('')}</div>
     <div class="muted" style="font-size:12px;margin-top:8px">Direct sets count 1, helper muscles count ½ (e.g. triceps on bench press). Most people grow well at about 10 hard sets a week per muscle.</div></div>`;
   $('histBody').innerHTML = h; window.__mmBy = by;
 }
@@ -184,34 +184,32 @@ function daySummary(wk, di) {
   const mus = muscleSets((s, w2, d2) => w2 === wk && d2 === di).tot;
   return { title: D.title, date: tMin === Infinity ? new Date() : new Date(tMin), sets, vol: Math.round(vol), dur, prs, ex, pVol, pSets, rir: rirs.length ? rirs.reduce((a, b) => a + b, 0) / rirs.length : null, mus };
 }
-const kfmt = v => v >= 10000 ? (Math.round(v / 100) / 10) + 'k' : String(v);
+const kfmt = v => v >= 10000 ? (Math.round(v / 100) / 10) + 'k' : v.toLocaleString();
 function summarySheet(wk, di) {
   wk = wk || curWeek; di = di == null ? cur : di;
   const s = daySummary(wk, di); if (!s.sets) return toast('Log a set first');
   const pct = s.pVol ? Math.round((s.vol - s.pVol) / s.pVol * 100) : null;
   const effort = s.rir == null ? null : s.rir < .75 ? ['💀', 'All-out'] : s.rir < 1.75 ? ['🔥', 'Hard'] : s.rir < 2.6 ? ['👍', 'Solid'] : ['😎', 'Easy, go heavier'];
   const topM = Object.entries(s.mus).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  openSheet(`<div class="sumhead"><div class="sumbadge">🔥</div><h3>${esc(s.title)} done</h3><div class="sub">${fmtD(s.date, { weekday: 'long', month: 'short', day: 'numeric' })}</div></div>
+  openSheet(`<div class="sumhead"><h3>${esc(s.title)} done</h3><div class="sub">${fmtD(s.date, { weekday: 'long', month: 'short', day: 'numeric' })}</div></div>
     <div class="sumtiles"><div><b>${s.dur}<small>m</small></b><span>Time</span></div><div><b>${kfmt(s.vol)}</b><span>${unit()} lifted</span></div><div><b>${s.sets}</b><span>Sets</span></div><div><b class="${s.prs.length ? 'acc2' : ''}">${s.prs.length}</b><span>PR${s.prs.length === 1 ? '' : 's'}</span></div></div>
     ${pct != null ? `<div class="sumvs ${pct >= 0 ? 'up' : 'down'}">${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct)}% volume vs last week (${kfmt(s.pVol)} ${unit()}, ${s.pSets} sets)</div>` : `<div class="sumvs">First time logging this day. Next week you'll see how you compare.</div>`}
-    ${s.prs.length ? `<div class="sumprs">${s.prs.map(p => `<div>🏆 <b>${esc(p.n)}</b> <span>${p.w}×${p.r}</span></div>`).join('')}</div>` : ''}
+    ${s.prs.length ? `<div class="sumprs">${s.prs.map(p => `<div><b>${esc(p.n)}</b> <span>${p.w}×${p.r}</span></div>`).join('')}</div>` : ''}
     <div class="sumlist">${s.ex.map(x => `<div class="hrow"><b style="flex:1">${esc(x.n)}</b><span>${x.best ? fmtSet(x.timed, x.best) : ''}</span><i class="sumd ${x.delta > 0 ? 'up' : x.delta < 0 ? 'down' : ''}">${x.isNew ? 'new' : x.delta > 0 ? '▲' : x.delta < 0 ? '▼' : '='}</i></div>`).join('')}</div>
     ${topM.length ? `<div class="summ">${topM.map(([m, v]) => `<span>${MNAME[m]} <b>${Math.round(v * 2) / 2}</b></span>`).join('')}</div>` : ''}
     ${effort ? `<div class="sumeff">${effort[0]} Average effort: <b>${effort[1]}</b> (${Math.round(s.rir * 10) / 10} reps left per set)</div>` : ''}
-    <div class="grid2" style="margin-top:12px"><button class="btn acc" data-sumshare="${wk}:${di}">📤 Share</button><button class="btn" data-sheetclose>Close</button></div>`);
+    <div class="grid2" style="margin-top:12px"><button class="btn acc" data-sumshare="${wk}:${di}">Share</button><button class="btn" data-sheetclose>Close</button></div>`);
 }
 async function drawSummary(wk, di) {
   const s = daySummary(wk, di), W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   const SANS = '-apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif';
-  const g = x.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, mix(themeColor, [0, 0, 0], .3)); g.addColorStop(.42, mix(themeColor, [0, 0, 0], .85)); g.addColorStop(1, '#000');
-  x.fillStyle = g; x.fillRect(0, 0, W, H);
-  x.strokeStyle = 'rgba(255,255,255,.16)'; x.lineWidth = 3; roundRect(x, 36, 36, W - 72, H - 72, 60); x.stroke();
+  x.fillStyle = '#1b1715'; x.fillRect(0, 0, W, H);
+  x.fillStyle = TH.acc; x.fillRect(0, 0, W, 40);
   x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = `800 96px ${SANS}`; x.fillText(s.title, W / 2, 230);
   x.globalAlpha = .8; x.font = `600 34px ${SANS}`; x.fillText(`${PROFILES[PROF].name} · ${fmtD(s.date, { weekday: 'long', month: 'short', day: 'numeric' })}`, W / 2, 292); x.globalAlpha = 1;
   [[s.dur + ' min', 'TIME'], [kfmt(s.vol), unit().toUpperCase() + ' LIFTED'], [s.sets, 'SETS'], [s.prs.length, s.prs.length === 1 ? 'PR' : "PR'S"]].forEach(([v, l], i) => {
     const cx = 100 + (i % 2) * 450, cy = 360 + Math.floor(i / 2) * 230;
-    x.fillStyle = 'rgba(255,255,255,.1)'; roundRect(x, cx, cy, 430, 200, 40); x.fill();
+    x.fillStyle = '#2a2421'; roundRect(x, cx, cy, 430, 200, 40); x.fill();
     x.fillStyle = TH.acc; x.font = `800 84px ${SANS}`; x.fillText(String(v), cx + 215, cy + 116);
     x.fillStyle = '#fff'; x.globalAlpha = .75; x.font = `600 26px ${SANS}`; x.fillText(l, cx + 215, cy + 166); x.globalAlpha = 1;
   });
@@ -239,8 +237,8 @@ afterLog = function (si) {
     const key = 'gymp.sumShown.' + uid() + '.' + curWeek + '.' + cur;
     if (!localStorage.getItem(key)) {
       localStorage.setItem(key, '1'); hideEffort(); $('toast').classList.remove('show');
-      const open = () => { const pr = document.querySelector('#prpop.show, .prpop.show, #pr.show'); if (pr) return setTimeout(open, 500); summarySheet(curWeek, cur); };
-      setTimeout(open, 900); return;
+      const open = () => { const pr = document.querySelector('#prpop.show, .prpop.show, #pr.show'); if (pr) return setTimeout(open, 500); finMoment(curWeek, cur); };
+      setTimeout(open, 1100); return;
     }
   }
   askEffort(si, li >= 0 ? li : i);
@@ -280,7 +278,7 @@ renderPRs = function () {
   const rows = strengthRows(); if (!rows.length) return;
   const card = document.createElement('div'); card.className = 'card';
   card.innerHTML = `<h3>Strength trend <small class="muted">est. 1-rep max</small></h3>${rows.map(r => `<button class="strow" data-strength="${esc(r.id)}"><b>${esc(r.n)}</b>${spark(r.pts)}<span>${r.now}<small> ${unit()}</small><i class="${r.ch > 0 ? 'up' : r.ch < 0 ? 'down' : ''}">${r.ch > 0 ? '▲' + r.ch : r.ch < 0 ? '▼' + (-r.ch) : '='}</i></span></button>`).join('')}`;
-  const head = $('histBody').querySelector('.dayhead'); head ? head.after(card) : $('histBody').prepend(card);
+  $('prTop').replaceWith(card);
 };
 
 /* ---------------- 5-minute warm-up ---------------- */
@@ -342,24 +340,14 @@ function wuTick(now) {
 }
 function wuFinish() {
   beep(990, .3, .35); buzz([100, 60, 100]); localStorage.setItem('gymp.wu.' + uid() + '.' + dk(new Date()), String(cur));
-  wuClose(); toast('✅ Warmed up. Time to lift', 2200); renderWorkout();
+  wuClose(); toast('Warmed up. Time to lift', 2200); renderWorkout();
 }
 function wuClose() { WU = null; const el = $('wu'); if (el) el.remove(); }
 
-/* ---------------- workout tab: warm-up row + finish link ---------------- */
-let EXC_OPEN = null; // 'week:day' the person re-opened the folded card for
-document.addEventListener('click', e => { const t = e.target.closest('[data-excopen]'); if (!t || appOff()) return; EXC_OPEN = t.dataset.excopen || null; $('excount').innerHTML = excountHtml(); });
+/* ---------------- warm-up row under the exercise count (on the "all exercises" sheet, look.js) ---------------- */
 const _excountHtml = excountHtml;
 excountHtml = function () {
-  const D = DAYS[cur], key = curWeek + ':' + cur, started = D.slots.some((sl, si) => doneToday(exOf(cur, si)));
-  if (started && EXC_OPEN !== key) return `<button class="excmin" data-excopen="${key}"><span>${D.slots.length} exercise${D.slots.length === 1 ? '' : 's'} today${wuDone() ? ' · warmed up' : ''}</span><i>Change ›</i></button>`; // folded once the first set is in
-  return _excountHtml().replace(/<\/div>$/, '') + `<button class="wurow ${wuDone() ? 'done' : ''}" data-wuopen><span>${wuDone() ? 'Warmed up' : '5-min warm-up before you start'}</span><i>${wuDone() ? 'Again' : 'Start'} ›</i></button>${started ? '<button class="exchide" data-excopen="">Hide</button>' : ''}</div>`;
-};
-const _renderWorkout = renderWorkout;
-renderWorkout = function () {
-  _renderWorkout();
-  const any = DAYS[cur] && DAYS[cur].slots.some((sl, si) => setsOf(curWeek, cur, exId(exOf(cur, si))).some(Boolean));
-  if (any) { const done = dayDone(curWeek, cur); $('list').insertAdjacentHTML('beforeend', `<button class="finrow" data-summary>${done ? '📊 See today\'s summary' : '🏁 Finish early & see summary'}</button>`); }
+  return _excountHtml().replace(/<\/div>$/, '') + `<button class="wurow ${wuDone() ? 'done' : ''}" data-wuopen><span>${wuDone() ? 'Warmed up' : '5-minute warm-up'}</span><i>${wuDone() ? 'Do it again' : 'Start'}</i></button></div>`;
 };
 
 /* ---------------- clicks ---------------- */

@@ -20,7 +20,7 @@ function showAuth(mode, note) {
   $('auSeg').classList.toggle('hide', !(AU.mode === 'in' || AU.mode === 'up'));
   document.querySelectorAll('[data-aumode]').forEach(b => b.classList.toggle('on', b.dataset.aumode === AU.mode));
   const f = $('auForm'), err = `<div class="au-err ${note && note.ok ? 'ok' : ''}" id="auErr" role="alert">${esc(note ? note.text : '')}</div>`;
-  if (!sb) { f.innerHTML = `<div class="banner">⚙️ <b>Not connected yet.</b> This app needs its Supabase project URL and key in <b>config.js</b> before anyone can sign in.</div>`; $('auFoot').textContent = ''; return; }
+  if (!sb) { f.innerHTML = `<div class="banner"><b>Not connected yet.</b> This app needs its Supabase project URL and key in <b>config.js</b> before anyone can sign in.</div>`; $('auFoot').textContent = ''; return; }
   if (AU.mode === 'in') f.innerHTML = `<div class="grp">
       <label><span>Login</span><input id="auEmail" type="text" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Email or username"></label>
       <label><span>Password</span><input id="auPass" type="password" autocomplete="current-password" placeholder="Your password"></label></div>
@@ -112,7 +112,7 @@ async function submitAuth() {
       const { error } = await sb.auth.updateUser({ password: pass });
       if (error) { auBusy(false, 'Save password'); return auErr(authMsg(error.message)); }
       await sb.auth.signOut({ scope: 'others' }).catch(() => { }); // whoever had the old password is signed out everywhere else
-      toast('✅ Password changed'); await enter();
+      toast('Password changed'); await enter();
     }
   } catch (e) { auBusy(false); showAuth(AU.mode, { text: authMsg(String(e && e.message || e)) }); }
 }

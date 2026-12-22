@@ -45,13 +45,13 @@ const loadChatsSoon = () => { clearTimeout(CH.t); CH.t = setTimeout(loadChats, 4
 /* ---------- conversation list ---------- */
 function chRowHtml(c) {
   const grp = c.kind === 'group', un = chUnread(c);
-  return `<div class="edrow frow cvrow${un ? ' unread' : ''}" data-chopen="${esc(c.id)}">${grp ? '<div class="lv-av" style="--pc:#636366">👥</div>' : frAv(chProf(chOthers(c)[0]))}
+  return `<div class="edrow frow cvrow${un ? ' unread' : ''}" data-chopen="${esc(c.id)}">${grp ? '<div class="lv-av" style="--pc:var(--fill)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--txt)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.900 1.900 6.500 5.500M16 5.200a3 3 0 0 1 0 5.700M18 14.800c2 .7 3.200 2.400 3.600 5.200"/></svg></div>' : frAv(chProf(chOthers(c)[0]))}
     <div class="edn"><b>${esc(chTitle(c))}${c.kind === 'coach' && !trIsClient(chOthers(c)[0]) ? ' · Coach' : ''}</b><span>${esc(grp && c.last_text && chOthers(c).some(sfBlocked) ? 'Tap to see messages' : c.last_text || 'No messages yet')}</span></div><span class="chwhen">${c.last_text ? esc(frAgo(c.last_at)) : ''}</span>${un ? '<i class="chdot"></i>' : ''}</div>`;
 }
 function chatsHtml() {
   const list = chFriendsSide(), fr = friendList().length;
   return `<div class="card" id="chConvs"><h3>Chats</h3>${list.length ? list.map(chRowHtml).join('') : `<div class="muted">${fr ? 'No chats yet. Message a friend, or start a group.' : 'Add a friend first, then you can chat here.'}</div>`}
-    ${fr ? `<div class="grid2"><button class="btn acc" data-chnew>＋ New chat</button><button class="btn" data-chgroup>＋ New group</button></div>` : `<button class="btn acc" data-frnew>＋ Add a friend</button>`}</div>`;
+    ${fr ? `<div class="grid2"><button class="btn acc" data-chnew>New chat</button><button class="btn" data-chgroup>New group</button></div>` : `<button class="btn acc" data-frnew>Add a friend</button>`}</div>`;
 }
 function chNewSheet() {
   openSheet(`<h3>New chat</h3><div class="sub">Pick a friend to message.</div>
@@ -104,7 +104,7 @@ function chMarkRead(cid) {
 function threadHtml() {
   const c = chConv(CH.open), grp = c.kind === 'group', n = (CH.mem[c.id] || []).length, o = grp ? null : chProf(chOthers(c)[0]);
   let body = '', lastDay = '', prev = null;
-  if (!CH.msgs.length) body = CH.mloaded ? `<div class="chatempty">💬<b>No messages yet</b><span>Say hi${grp ? '' : ' to ' + esc(frName(o).split(' ')[0])} 👋</span></div>` : `<div class="card muted">${navigator.onLine ? 'Loading messages…' : 'You’re offline. Messages load when you’re connected.'}</div>`;
+  if (!CH.msgs.length) body = CH.mloaded ? `<div class="chatempty"><b>No messages yet</b><span>Say hi${grp ? '' : ' to ' + esc(frName(o).split(' ')[0])}.</span></div>` : `<div class="card muted">${navigator.onLine ? 'Loading messages…' : 'You’re offline. Messages load when you’re connected.'}</div>`;
   else body = CH.msgs.filter(m => !sfBlocked(m.sender)).map(m => {
     const dl = chDay(m.created_at), me = m.sender === uid(); let h = '';
     if (dl !== lastDay) { h += `<div class="cday">${dl}</div>`; lastDay = dl; prev = null; }
@@ -112,8 +112,8 @@ function threadHtml() {
     return h + `<div class="msg ${me ? 'me' : 'them'}${grouped ? ' grp' : ''}${m.failed ? ' fail' : ''}">${grp && !me && !grouped ? `<em class="mwho">${esc(frName(chProf(m.sender)))}</em>` : ''}
       <button class="mb" data-chmsg="${esc(String(m.id))}"><span>${esc(m.body || '').replace(/\n/g, '<br>')}</span></button><small>${chTime(m.created_at)}${m.failed ? ' · ⚠️ Not sent, tap to try again' : m.tmp ? ' · Sending…' : ''}</small></div>`;
   }).join('');
-  return `<div class="dayhead chead"><button class="cbtn" data-chback aria-label="Back to chats">‹</button><div class="chttl"${grp ? ' data-chinfo' : o ? ` data-sfperson="${esc(o.id)}"` : ''}><h2>${esc(chTitle(c))}</h2><div class="sub">${grp ? n + (n === 1 ? ' person' : ' people') + ' · tap for details' : '@' + esc(o ? o.username : '')}</div></div></div>
-    <div class="chatlist" id="chList">${body}</div>
+  hero('friends', { raw: `<div class="chead"><button class="cbtn" data-chback aria-label="Back to chats">${CHEV}</button><div class="chttl"${grp ? ' data-chinfo' : o ? ` data-sfperson="${esc(o.id)}"` : ''}><h2>${esc(chTitle(c))}</h2><div class="sub">${grp ? n + (n === 1 ? ' person' : ' people') + ', tap for details' : '@' + esc(o ? o.username : '')}</div></div></div>` });
+  return `<div class="chatlist" id="chList">${body}</div>
     <div class="chatbar"><textarea id="chIn" rows="1" maxlength="2000" placeholder="Message…" enterkeyhint="send"></textarea><button class="send" data-chsend aria-label="Send" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>`;
 }
 /* called by renderFriends when a conversation is open */
@@ -146,7 +146,7 @@ function onChatMsg(m) {
     if (!CH.msgs.some(x => x.id === m.id) && m.sender !== uid()) { CH.msgs.push(m); const c = chConv(m.conv_id); if (c) { c.last_at = m.created_at; c.last_text = (m.body || '').slice(0, 120); } chMarkRead(m.conv_id); if (tab === 'friends') renderFriends(); }
     return;
   }
-  if (m.sender !== uid()) { const c = chConv(m.conv_id), who = frName(chProf(m.sender)); toast(`💬 ${c && c.kind === 'group' ? who + ' in ' + chTitle(c) : who}: ${(m.body || '').slice(0, 60)}`, 3500); buzz(20); }
+  if (m.sender !== uid()) { const c = chConv(m.conv_id), who = frName(chProf(m.sender)); toast(`${c && c.kind === 'group' ? who + ' in ' + chTitle(c) : who}: ${(m.body || '').slice(0, 60)}`, 3500); buzz(20); }
   loadChatsSoon();
 }
 function chMsgSheet(mid) {
@@ -154,7 +154,7 @@ function chMsgSheet(mid) {
   if (m.failed) { CH.msgs.splice(CH.msgs.indexOf(m), 1); return sendChat(m.body); }
   if (m.sender !== uid()) return SF.ready ? sfMsgSheet(m) : undefined;
   if (m.tmp) return;
-  openSheet(`<p style="margin:4px 2px 10px">${esc(m.body || '')}</p><div class="muted" style="margin:0 2px 12px">${chDay(m.created_at)}, ${chTime(m.created_at)}</div><button class="btn ghost" data-chdel="${esc(String(m.id))}" style="color:#ff453a">Delete message</button>`);
+  openSheet(`<p style="margin:4px 2px 10px">${esc(m.body || '')}</p><div class="muted" style="margin:0 2px 12px">${chDay(m.created_at)}, ${chTime(m.created_at)}</div><button class="btn ghost" data-chdel="${esc(String(m.id))}" style="color:var(--bad)">Delete message</button>`);
 }
 async function chDelete(mid) {
   if (chOffline()) return; closeSheet();
@@ -173,7 +173,7 @@ function chInfoSheet() {
     <h3 style="margin-top:16px">${ids.length} ${ids.length === 1 ? 'person' : 'people'}</h3>
     ${ids.map(id => { const p = chProf(id); return `<div class="edrow frow"${p && id !== uid() ? ` data-sfperson="${esc(id)}"` : ''}>${frAv(p)}<div class="edn"><b>${id === uid() ? 'You' : esc(frName(p))}</b><span>@${esc(p ? p.username : '')}</span></div></div>`; }).join('')}
     ${canAdd.length ? `<h3 style="margin-top:16px">Add a friend</h3>${canAdd.map(p => `<div class="edrow frow">${frAv(p)}${frWho(p)}<button class="chip acc" data-chadd="${esc(p.id)}">Add</button></div>`).join('')}` : ''}
-    <button class="btn ghost" data-chleave style="color:#ff453a;margin-top:14px">Leave group</button>`);
+    <button class="btn ghost" data-chleave style="color:var(--bad);margin-top:14px">Leave group</button>`);
 }
 async function chRename() {
   const cid = CH.open, t = ($('chRName').value || '').trim(); if (!cid || CH.busy || chOffline()) return; CH.busy = true;

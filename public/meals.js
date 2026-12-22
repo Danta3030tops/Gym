@@ -30,12 +30,12 @@ function unlogFood(d, i) {
 /* ---------- Fuel tab: macro rings, the plan, the day's list (called from renderFuel in extras.js) ---------- */
 function mealsTopHtml() {
   const f = fuelOf(fuelDate), T = mealTargets(), M = MEALS && MEALS.meals.length ? MEALS : null, log = f.log || [];
-  let h = `<div class="card" id="mlRings"><div class="frings">${ring(num(f.cal), T.cal, 'Calories', '', 'cal')}${ring(num(f.protein), T.p, 'Protein', 'g', 'protein')}${ring(num(f.carbs), T.c, 'Carbs', 'g', 'carbs')}${ring(num(f.fat), T.f, 'Fat', 'g', 'fat')}</div>
+  let h = `<div class="card" id="mlRings"><div class="macs">${ring(num(f.protein), T.p, 'Protein', 'g', 'protein')}${ring(num(f.carbs), T.c, 'Carbs', 'g', 'carbs')}${ring(num(f.fat), T.f, 'Fat', 'g', 'fat')}</div>
     ${coachTargets() ? '<div class="muted" style="margin-top:8px;text-align:center">Targets set by your coach</div>' : ''}
-    <button class="btn acc" data-mllog>＋ Log food</button></div>`;
+    </div><button class="btn acc big" data-mllog>Log food</button>`;
   if (M) h += `<div class="card" id="mlPlan"><h3>Meal plan</h3>${fromCoach() ? '<div class="muted" style="margin:-4px 0 8px">Written by your coach. Tick each food as you eat it.</div>' : ''}
     ${M.meals.map((m, mi) => { const s = mealSum(m.items); return `<div class="mlmeal"><div class="mlh"><b>${esc(m.n)}</b><span>${m.items.length ? macLine(s) : 'empty'}</span></div>${m.note ? `<p class="mlnote">${esc(m.note)}</p>` : ''}
-      ${m.items.map((it, ii) => { const on = log.some(x => x.k === ateKey(mi, ii, it)); return `<div class="mlitem ${on ? 'on' : ''}"><div><b>${esc(it.n)}</b><span>${macLine(it)}</span></div><button class="chk" data-mlate="${mi}:${ii}" aria-label="${on ? 'Untick' : 'Tick as eaten'}" aria-pressed="${on}">✓</button></div>`; }).join('')}${m.items.length && typeof myMealBtn === 'function' ? myMealBtn(mi, m) : ''}</div>`; }).join('')}
+      ${m.items.map((it, ii) => { const on = log.some(x => x.k === ateKey(mi, ii, it)); return `<div class="mlitem ${on ? 'on' : ''}"><div><b>${esc(it.n)}</b><span>${macLine(it)}</span></div><button class="chk" data-mlate="${mi}:${ii}" aria-label="${on ? 'Untick' : 'Tick as eaten'}" aria-pressed="${on}">${CHK}</button></div>`; }).join('')}${m.items.length && typeof myMealBtn === 'function' ? myMealBtn(mi, m) : ''}</div>`; }).join('')}
     <button class="btn ghost" data-mledit>Edit meal plan</button></div>`;
   else h += `<div class="card" id="mlPlan"><h3>No meal plan yet</h3><div class="muted">Plan your meals and tick them off as you eat, or just log food as you go. If you have a coach, they can write your plan for you.</div><button class="btn" data-mledit>Build a meal plan</button></div>`;
   const extra = log.map((x, i) => [x, i]).filter(([x]) => !x.k || !M);
@@ -64,9 +64,9 @@ function mealsEdit() {
     ${M.meals.map((m, mi) => `<div class="mlmeal ed"><div class="mlh"><input data-mln="${mi}" value="${esc(m.n)}" maxlength="40" aria-label="Meal name"><button class="cbtn" data-mldel="${mi}" aria-label="Remove this meal">✕</button></div>
       <input class="mlnotein" data-mlnote="${mi}" value="${esc(m.note || '')}" maxlength="200" placeholder="Add a note (optional)" aria-label="Note for this meal">
       ${m.items.map((it, ii) => `<div class="mlitem"><div><b>${esc(it.n)}</b><span>${macLine(it)}</span></div><button class="cbtn" data-mlidel="${mi}:${ii}" aria-label="Remove">✕</button></div>`).join('')}
-      <button class="chip" data-mliadd="${mi}">＋ Add food</button></div>`).join('')}
+      <button class="chip" data-mliadd="${mi}">Add food</button></div>`).join('')}
     ${M.meals.length ? '' : '<div class="muted" style="margin:10px 0">No meals yet. Add the first one.</div>'}
-    ${M.meals.length < 8 ? '<button class="btn acc" data-mladd>＋ Add a meal</button>' : ''}<button class="btn ghost" data-mldone>Done</button>`);
+    ${M.meals.length < 8 ? '<button class="btn acc" data-mladd>Add a meal</button>' : ''}<button class="btn ghost" data-mldone>Done</button>`);
 }
 let mlQueue = Promise.resolve(); // a coach's saves go one at a time, so a save never trips over the one before it
 function mealsCommit() {

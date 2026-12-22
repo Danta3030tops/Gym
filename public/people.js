@@ -12,7 +12,7 @@ function avSheet() {
   openSheet(`<h3>Profile picture</h3><div class="sub">Friends, group chats and your coach see it next to your name.</div>
     <div class="avbig">${frAv(ME)}</div>
     <button class="btn acc" data-avpick>${ME.avatar ? 'Choose a new photo' : 'Choose a photo'}</button>
-    ${ME.avatar ? '<button class="btn ghost" data-avrm style="color:#ff453a">Remove photo</button>' : ''}`);
+    ${ME.avatar ? '<button class="btn ghost" data-avrm style="color:var(--bad)">Remove photo</button>' : ''}`);
 }
 /* crop: the photo fills a square; drag to move it, pinch or use the slider to zoom. The circle shows what friends see. */
 const CROP = { bmp: null, z: 1, x: 0, y: 0, P: 280 };

@@ -34,7 +34,7 @@ function clCard({ p, c }) {
   const T = clType(c.type), me = clWeeks(summaryOf(S, PROF)), th = clWeeks(LB.sums[p.id]), a = clScore(c, me.cur), b = clScore(c, th.cur), mx = c.type === 'team' ? c.n : Math.max(1, a, b), nm = frName(p).split(' ')[0];
   const bar = (name, v, col) => `<div class="chrow"><span class="kq">${esc(name)}</span><div class="chbar"><i style="width:${Math.min(100, v / mx * 100)}%;background:${col}"></i></div><b>${v}${c.type === 'team' ? '/' + c.n : ''}</b></div>`;
   const r = clLastWeek(c, me, th), tally = Object.values((S.settings.clTally || {})[p.id] || {}), w = tally.filter(x => x === 'me').length, l = tally.filter(x => x === 'them').length;
-  const res = !r ? '' : `<div class="chres">${r.win === 'team' ? '🎉 Last week: you both made it' : r.win === 'fail' ? '😬 Last week: goal missed' : r.win === 'tie' ? `🤝 Last week: tied ${r.a}–${r.b}` : `👑 Last week: <b>${r.win === 'me' ? 'you' : esc(nm)}</b> won ${Math.max(r.a, r.b)}–${Math.min(r.a, r.b)}`}${
+  const res = !r ? '' : `<div class="chres">${r.win === 'team' ? 'Last week: you both made it' : r.win === 'fail' ? 'Last week: goal missed' : r.win === 'tie' ? `Last week: tied ${r.a}–${r.b}` : `Last week: <b>${r.win === 'me' ? 'you' : esc(nm)}</b> won ${Math.max(r.a, r.b)}–${Math.min(r.a, r.b)}`}${
     c.stake && (r.win === 'me' || r.win === 'them') ? `<br>${r.win === 'me' ? esc(nm) + ' owes' : 'You owe'}: <b>${esc(c.stake)}</b>` : c.stake && r.win === 'fail' ? `<br>You both owe: <b>${esc(c.stake)}</b>` : ''}</div>`;
   return `<div class="card chcard clcard"><div class="chtop"><div><b>${T.icon} ${T.t} · ${esc(nm)}</b><span>${T.d(c.n)}</span></div><button class="chip" data-cledit="${esc(p.id)}">Edit</button></div>
     ${bar('You', a, TH.acc)}${bar(nm, b, frColor(p))}
@@ -43,7 +43,7 @@ function clCard({ p, c }) {
 /* shown under the leaderboard (called by boardHtml in friends.js) */
 function challengesHtml() {
   const act = clActive(), free = friendList().some(p => !clOn(p.id));
-  return act.map(clCard).join('') + (free ? `<div class="card chcard empty" id="clNew"><div><b>🎯 Weekly challenge</b><span>Take on a friend for the week, and decide what the loser owes.</span></div><button class="chip acc" data-clnew>Set one</button></div>` : '');
+  return act.map(clCard).join('') + (free ? `<div class="card chcard empty" id="clNew"><div><b>Weekly challenge</b><span>Take on a friend for the week, and decide what the loser owes.</span></div><button class="chip acc" data-clnew>Set one</button></div>` : '');
 }
 /* record last week's result once per friend and week, and celebrate a win. Called after the leaderboard loads. */
 function clSettle() {

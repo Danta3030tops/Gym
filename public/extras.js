@@ -18,7 +18,7 @@ const PAT_NAMES = { squat: 'Squat', hinge: 'Hinge / deadlift', lunge: 'Lunge / s
 /* ---------- DOM additions ---------- */
 $('weekline').insertAdjacentHTML('afterend', '<div id="nudge"></div>');
 document.body.insertAdjacentHTML('beforeend', `
-  <div id="pr" class="hide"><div class="prbox"><div class="trophy">🏆</div><b id="prT"></b><span id="prS"></span></div><div id="conf"></div></div>
+  <div id="pr" class="hide"><div class="prbox"><svg class="prbar" viewBox="0 0 200 64" aria-hidden="true"><path d="M4 32H196"/><rect x="44" y="4" width="13" height="56" rx="4"/><rect x="62" y="12" width="11" height="40" rx="4"/><rect x="127" y="12" width="11" height="40" rx="4"/><rect x="143" y="4" width="13" height="56" rx="4"/></svg><b id="prT"></b><span id="prS"></span></div><div id="conf"></div></div>
   <div id="cam" class="hide"></div>`);
 
 /* =====================================================================
@@ -134,7 +134,7 @@ function consecutiveTrainingWeeks() {
   }
   return n;
 }
-function setDeload(on) { S.settings.deloads = S.settings.deloads || {}; if (on) S.settings.deloads[curWeek] = true; else delete S.settings.deloads[curWeek]; touchSettings(); applyRoutine(); renderAll(); toast(on ? '🧘 Deload week on: half the sets, ~60% weights' : 'Deload week off'); }
+function setDeload(on) { S.settings.deloads = S.settings.deloads || {}; if (on) S.settings.deloads[curWeek] = true; else delete S.settings.deloads[curWeek]; touchSettings(); applyRoutine(); renderAll(); toast(on ? 'Deload week on: half the sets, ~60% weights' : 'Deload week off'); }
 
 /* =====================================================================
    AUTO PROGRESSION (suggested weight per exercise)
@@ -179,14 +179,15 @@ function bestOf(id) {
 function checkPR(name, before, set, timed) {
   if (!before.any || timed) return;
   const w = +set.w || 0, r = +set.r || 0; if (!w) return;
-  if (w > before.w) celebrate(`NEW PR · ${name}`, `${w} ${unit()} × ${r}  (old best ${before.w})`);
-  else if (e1rm(w, r) > before.e + .01) celebrate(`REP PR · ${name}`, `${w} × ${r} is your strongest set yet`);
+  if (w > before.w) celebrate(`${w} ${unit()}, new record`, `${name}. Your old best was ${before.w}.`);
+  else if (e1rm(w, r) > before.e + .01) celebrate(`${r} reps, new record`, `${name} at ${w} ${unit()}. Your strongest set yet.`);
 }
 let prT;
-function celebrate(title, sub) {
+function celebrate(title, sub) { setTimeout(() => celebrateNow(title, sub), RM() ? 0 : 700); } // let the plate land on the bar first
+function celebrateNow(title, sub) {
   beep(784, .12, .3); setTimeout(() => beep(1046, .3, .3), 140); buzz([80, 60, 80, 60, 180]);
   $('prT').textContent = title; $('prS').textContent = sub;
-  const cols = [TH.acc, TH.acc2, '#ffffff', '#3ecf8e'];
+  const cols = [TH.acc, INK, CREAM, TH.acc];
   $('conf').innerHTML = Array.from({ length: 46 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % 4]};animation-delay:${Math.random() * .4}s;animation-duration:${1.4 + Math.random() * 1.2}s;transform:rotate(${Math.random() * 360}deg)"></i>`).join('');
   const el = $('pr'); el.classList.remove('hide'); el.classList.add('show');
   clearTimeout(prT); prT = setTimeout(() => { el.classList.remove('show'); el.classList.add('hide'); }, 2800);
@@ -226,7 +227,7 @@ function extraChips(sl, ex, si) {
 }
 function noteHtml(si, id, last) {
   const e = entry(curWeek, cur, id), v = e && e.note || '';
-  return `${last && last.note ? `<div class="last">📝 Last note: ${esc(last.note)}</div>` : ''}<textarea class="note" data-note="${si}" rows="1" placeholder="📝 Notes (e.g. felt it in lower back, use blue band)">${esc(v)}</textarea>`;
+  return `${last && last.note ? `<div class="last">Last note: ${esc(last.note)}</div>` : ''}<textarea class="note ${v ? '' : 'shut'}" data-note="${si}" rows="1" aria-label="Note" placeholder="How did it feel? Which band or seat setting?">${esc(v)}</textarea>`;
 }
 function workWeight(si) {
   const inp = document.querySelector(`[data-w="${si}:0"]`); const id = exId(exOf(cur, si));
@@ -269,7 +270,7 @@ function plateViz(total) {
   const pl = r.out.map(p => `<i style="height:${40 + 90 * p / max}px;background:${PCOL[p] || '#aaa'};width:${p >= 10 ? 16 : 11}px" title="${p}"></i>`).join('');
   return `<div class="bar-viz"><div class="sleeve"></div>${pl}<div class="collar"></div><div class="shaft"></div></div>
     <div class="ptxt"><b>Each side:</b> ${r.out.length ? r.out.map(p => `<span class="pp" style="--pc:${PCOL[p] || '#aaa'}">${p}</span>`).join(' ') : 'nothing, just the bar'}</div>
-    ${r.rem ? `<div class="muted">⚠️ Can't make it exactly. ${r.rem} ${unit()} short with standard plates.</div>` : ''}`;
+    ${r.rem ? `<div class="muted">Can't make it exactly. ${r.rem} ${unit()} short with standard plates.</div>` : ''}`;
 }
 function plateSheet(si) {
   const w = si != null ? workWeight(si) : '';
@@ -336,27 +337,31 @@ async function publishSummary(prof, uid, cl, st) {
     localStorage.removeItem('gymp.pubMissing');
   } catch (e) { if (/app_public|relation|schema cache|does not exist/i.test(String(e && (e.message || e.code || e)))) localStorage.setItem('gymp.pubMissing', '1'); }
 }
+function streaksHtml() { // shown on the "all exercises" sheet
+  const me = summaryOf(S, PROF), g = goals(); if (!me.dayStreak && !me.weekStreak) return '';
+  return `<div class="streaks"><span><b>${me.dayStreak}</b> day streak</span><span><b>${me.weekStreak}</b> week streak, ${g.weekDays}+ days a week</span></div>`;
+}
 function renderNudges() {
   const el = $('nudge'); if (!el) return;
   const me = summaryOf(S, PROF), lines = [], g = goals(), ti = todayExact();
-  if (isDeload(curWeek)) lines.push(`<div class="banner">🧘 <b>Deload week.</b> Half the sets at about 60% weight, so your joints and nervous system recover and you come back stronger. <button class="chip" data-deload="off">End deload</button></div>`);
-  else { const n = consecutiveTrainingWeeks(); if (n >= 6) lines.push(`<div class="banner">📉 <b>${n} straight weeks of training.</b> A lighter deload week now helps you keep progressing. <button class="chip" data-deload="on">Make this a deload week</button></div>`); }
-  if (!me.todayTitle && ti >= 0) lines.push(`<div class="nud">Today is <b>${esc(DAYS[ti].title)}</b>. Let's get it.</div>`);
-  if (me.dayStreak || me.weekStreak) lines.push(`<div class="streaks"><span><b>${me.dayStreak}</b> day streak</span><span><b>${me.weekStreak}</b> week streak <small>(${g.weekDays}+ days/wk)</small></span></div>`);
+  if (isDeload(curWeek)) lines.push(`<div class="banner"><b>Deload week.</b> Half the sets at about 60% weight, so your joints and nervous system recover and you come back stronger. <button class="chip" data-deload="off">End deload</button></div>`);
+  else { const n = consecutiveTrainingWeeks(); if (n >= 6) lines.push(`<div class="banner"><b>${n} straight weeks of training.</b> A lighter deload week now helps you keep progressing. <button class="chip" data-deload="on">Make this a deload week</button></div>`); }
+  if (!me.todayTitle && ti >= 0 && ti !== cur) lines.push(`<button class="nud" data-day="${ti}">Today is <b>${esc(DAYS[ti].title)}</b>${CHEV}</button>`);
   el.innerHTML = lines.join('');
 }
 function renderPRs() {
   const { prs, best } = prScan(S);
   const ids = Object.keys(best).sort((a, b) => best[a].n.localeCompare(best[b].n));
-  let h = `<div class="dayhead"><div><h2>Personal records</h2><div class="sub">${prs.length} PR${prs.length === 1 ? '' : 's'} hit so far</div></div></div>`;
+  histHero('Records', prs.length ? `${prs.length} record${prs.length === 1 ? '' : 's'} hit so far` : 'Your first one is waiting'); let h = '<div id="prTop"></div>';
   if (!ids.length) h += `<div class="card muted">Log a few sessions and your best lifts show up here. Beat one and you'll know about it 🏆</div>`;
   if (prs.length) h += `<div class="card"><h3>Recent PRs</h3>${prs.slice(0, 8).map(p => `<div class="hrow"><span>${fmtD(new Date(p.t), { month: 'short', day: 'numeric' })}</span><b style="flex:1">${esc(p.n)}</b><b class="acc2">${p.w}×${p.r}</b></div>`).join('')}</div>`;
   if (ids.length) h += `<div class="card"><h3>Best lifts</h3>${ids.map(id => { const b = best[id]; return `<div class="hrow"><b style="flex:1">${esc(b.n)}</b><span>${b.w} ${unit()} × ${b.r}<br><small>est. 1RM ${b.e} · ${fmtD(new Date(b.t), { month: 'short', day: 'numeric', year: '2-digit' })}</small></span></div>`; }).join('')}</div>`;
   $('histBody').innerHTML = h;
 }
 let histSeg = 'weeks';
+const histHero = (title, sub) => hero('history', { left: 'History', title, sub, tabs: segHtml([['weeks', 'Weeks'], ['muscles', 'Muscles'], ['prs', 'Records']], histSeg, 'hseg') });
 function renderHistory() {
-  $('hist').innerHTML = `<div class="seg">${[['weeks', 'Weeks'], ['muscles', 'Muscles'], ['prs', 'PRs']].map(([k, l]) => `<button class="${histSeg === k ? 'on' : ''}" data-hseg="${k}">${l}</button>`).join('')}</div><div id="histBody"></div>`;
+  $('hist').innerHTML = '<div id="histBody"></div>';
   if (histSeg === 'prs') renderPRs(); else if (histSeg === 'muscles' && typeof renderMuscles === 'function') renderMuscles(); else renderWeeks();
 }
 
@@ -406,15 +411,15 @@ async function savePhotoBlob(m, p, fileOrBlob) {
     await idbPut(`${m}-${p}-${u}`, blob);
     S.photos[m] = S.photos[m] || {}; S.photos[m][p] = { u, up: false, path: null };
     if (old && old.path) S.photos[m][p].oldPath = old.path;
-    save(); closeSheet(); renderBody(); toast('📸 Photo saved' + (session ? ', uploading…' : ''));
+    save(); closeSheet(); renderBody(); toast('Photo saved' + (session ? ', uploading…' : ''));
   } catch (e) { toast('Could not save that photo'); }
 }
 function photoChoice(mp) {
   const [m, p] = mp.split('|');
   const g = ghostFor(m, p);
   openSheet(`<h3>${fmtMonth(m)} · ${p}</h3><div class="sub">For a fair comparison, use the same spot, lighting and time of day each month.</div>
-    <button class="btn acc" data-camopen="${mp}">📷 Camera${g ? ' with ghost overlay' : ''}</button>
-    <button class="btn" data-libpick="${mp}">🖼 Choose from photos</button>
+    <button class="btn acc" data-camopen="${mp}">Camera${g ? ' with ghost overlay' : ''}</button>
+    <button class="btn" data-libpick="${mp}">Choose from photos</button>
     ${g ? `<div class="muted" style="margin-top:8px;font-size:12px">The ghost shows your ${fmtMonth(g)} ${p} photo faintly over the camera, so you can line up the same way.</div>` : ''}`);
 }
 function ghostFor(m, p) { return Object.keys(S.photos).filter(x => x < m && photoMeta(x, p)).sort().pop() || null; }
@@ -473,17 +478,15 @@ async function drawRecap(mk) {
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   try { await document.fonts.load('80px "Bebas Neue"'); await document.fonts.load('700 30px Inter'); } catch (e) { }
   const BEB = '-apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif', INT = '-apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif', st = monthStats(mk);
-  const g = x.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, mix(themeColor, [0, 0, 0], .3)); g.addColorStop(.42, mix(themeColor, [0, 0, 0], .85)); g.addColorStop(1, '#000');
-  x.fillStyle = g; x.fillRect(0, 0, W, H);
-  x.strokeStyle = 'rgba(255,255,255,.16)'; x.lineWidth = 3; roundRect(x, 36, 36, W - 72, H - 72, 60); x.stroke();
+  x.fillStyle = '#1b1715'; x.fillRect(0, 0, W, H);
+  x.fillStyle = TH.acc; x.fillRect(0, 0, W, 40);
   x.textAlign = 'center'; x.fillStyle = '#fff';
   x.font = `800 120px ${BEB}`; x.fillText(String(PROFILES[PROF].name).slice(0, 14), W / 2, 270);
   x.font = `600 34px ${INT}`; x.fillStyle = '#fff'; x.globalAlpha = .8; x.fillText(fmtMonth(mk) + ' recap', W / 2, 340); x.globalAlpha = 1;
   const tiles = [[st.workouts, 'WORKOUTS'], [st.sets, 'SETS'], [st.prs, "PR'S HIT"], [st.vol >= 10000 ? Math.round(st.vol / 1000) + 'K' : st.vol, unit().toUpperCase() + ' LIFTED'], [st.bwChange == null ? '—' : (st.bwChange > 0 ? '+' : '') + st.bwChange, 'BODYWEIGHT ' + unit().toUpperCase()], [st.streak, 'DAY STREAK']];
   tiles.forEach(([v, l], i) => {
     const cx = 110 + (i % 3) * 300, cy = 460 + Math.floor(i / 3) * 250;
-    x.fillStyle = 'rgba(255,255,255,.1)'; roundRect(x, cx - 10, cy, 280, 220, 40); x.fill();
+    x.fillStyle = '#2a2421'; roundRect(x, cx - 10, cy, 280, 220, 40); x.fill();
     x.fillStyle = TH.acc; x.font = `800 84px ${BEB}`; x.fillText(String(v), cx + 130, cy + 128);
     x.fillStyle = '#fff'; x.globalAlpha = .75; x.font = `600 24px ${INT}`; x.fillText(l, cx + 130, cy + 186); x.globalAlpha = 1;
   });
@@ -504,7 +507,7 @@ async function recapSheet(mk) {
   openSheet(`<h3>Monthly recap</h3><div class="row" style="gap:6px;margin-bottom:10px">${[thisM, lastM].map(m => `<button class="chip ${m === recapMonth ? 'on' : ''}" data-recapm="${m}">${fmtMonth(m)}</button>`).join('')}</div><div id="recapImg" class="muted">Drawing…</div>`);
   recapBlob = await drawRecap(recapMonth);
   const u = URL.createObjectURL(recapBlob);
-  $('recapImg').innerHTML = `<img class="bigimg" src="${u}" alt="Recap card"><div class="grid2"><button class="btn acc" data-recapshare>📤 Share</button><button class="btn" data-recapsave>⬇ Save</button></div>`;
+  $('recapImg').innerHTML = `<img class="bigimg" src="${u}" alt="Recap card"><div class="grid2"><button class="btn acc" data-recapshare>Share</button><button class="btn" data-recapsave>Save</button></div>`;
 }
 async function shareRecap() {
   if (!recapBlob) return;
@@ -527,22 +530,21 @@ function workoutCardioMin(fromKey, toKey) {
   }
   return m;
 }
-function ring(val, goal, label, unitLbl, k, step) {
-  const pct = goal ? Math.min(1, val / goal) : 0, C = 2 * Math.PI * 34;
-  return `<div class="fring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" stroke="var(--line)" stroke-width="8" fill="none"/><circle cx="40" cy="40" r="34" stroke="${pct >= 1 ? '#3ecf8e' : 'var(--acc)'}" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}" transform="rotate(-90 40 40)"/></svg>
-    <div class="fv"><b>${val.toLocaleString()}</b><small>${goal ? '/ ' + goal.toLocaleString() : 'no goal'}</small></div><div class="fl">${label}${unitLbl ? ` <small>${unitLbl}</small>` : ''}</div></div>`;
+function ring(val, goal, label, unitLbl, k) { // one macro: the number, what it's out of, and a bar that fills
+  return `<div class="mac"><b>${val.toLocaleString()}${unitLbl ? `<small> ${unitLbl}</small>` : ''}</b><span>${label}${goal ? ` <em>/ ${goal.toLocaleString()}</em>` : ''}</span><div class="gb"><i data-gb="${k}" style="width:${goal ? Math.min(100, val / goal * 100) : 0}%"></i></div></div>`;
 }
 function renderFuel() {
   const g = goals(), f = fuelOf(fuelDate), d = parseDk(fuelDate), isToday = fuelDate === todayKey();
   const wk = weekKeyOf(d), wkEnd = dk(addDays(parseDk(wk), 6));
   const wCardio = workoutCardioMin(wk, wkEnd); let cardioWeek = wCardio;
   for (let i = 0; i < 7; i++) cardioWeek += num(fuelOf(dk(addDays(parseDk(wk), i))).cardio);
-  let h = `<div class="dayhead"><div><h2>Fuel</h2><div class="sub">Meal plan, macros, water, steps and cardio</div></div></div>
-    <div class="fdate"><button class="cbtn" data-fday="-1">‹</button><b>${isToday ? 'Today' : fmtD(d, { weekday: 'long', month: 'short', day: 'numeric' })}</b><button class="cbtn" data-fday="1" ${isToday ? 'disabled' : ''}>›</button></div>
-    ${mealsTopHtml()}`;
+  const eat = Math.round(num(f.cal)), calT = Math.round(num(mealTargets().cal)), left = calT - eat;
+  hero('fuel', { left: `<button class="hday" data-fday="-1" aria-label="Day before">${CHEV}</button><span>${isToday ? 'Today' : fmtD(d, { weekday: 'short', month: 'short', day: 'numeric' })}</span>${isToday ? '' : `<button class="hday fw" data-fday="1" aria-label="Day after">${CHEV}</button>`}`,
+    title: calT ? `${Math.abs(left).toLocaleString()} ${left < 0 ? 'over' : 'left'}` : eat ? `${eat.toLocaleString()} eaten` : 'Fuel', sub: calT ? `${eat.toLocaleString()} of ${calT.toLocaleString()} kcal eaten` : 'Set a calorie goal below to see what’s left', prog: calT ? Math.min(1, eat / calT) : null });
+  let h = mealsTopHtml();
   const q = (k, lab, unitL, adds) => `<div class="card fq"><div class="fqh"><b>${lab}</b><input inputmode="decimal" data-fset="${k}" value="${num(f[k]) || ''}" placeholder="0"><span class="muted">${unitL}</span></div><div class="chips">${adds.map(a => `<button class="chip" data-fadd="${k}:${a}">${a > 0 ? '+' : ''}${a}</button>`).join('')}</div></div>`;
   h += q('water', 'Water', 'glasses (8 oz)', [1, 2, -1]) + q('steps', 'Steps', 'steps', [1000, 2500, 5000]) + q('cardio', 'Extra cardio', 'min', [10, 20, 30, -10]);
-  h += `<div class="card"><h3>Cardio this week</h3><div class="fbar"><i style="width:${Math.min(100, cardioWeek / (g.cardio || 1) * 100)}%"></i></div><div class="muted" style="margin-top:6px"><b style="color:var(--txt)">${cardioWeek}</b> / ${g.cardio} min${wCardio ? ` · includes ${wCardio} min from your workouts` : ''}</div></div>`;
+  h += `<div class="card"><h3>Cardio this week</h3><div class="gb"><i data-gb="cardio" style="width:${Math.min(100, cardioWeek / (g.cardio || 1) * 100)}%"></i></div><div class="muted" style="margin-top:6px"><b style="color:var(--txt)">${cardioWeek}</b> / ${g.cardio} min${wCardio ? ` · includes ${wCardio} min from your workouts` : ''}</div></div>`;
   // 7-day averages
   const days7 = Array.from({ length: 7 }, (_, i) => dk(addDays(d, -i))).filter(x => (S.fuel || {})[x]);
   if (days7.length) {
@@ -610,8 +612,8 @@ function editRoutine() {
     <label class="fld">Trained on<select id="edWd">${[1, 2, 3, 4, 5, 6, 7].map(w => `<option value="${w}" ${w === D.wd ? 'selected' : ''} ${w !== D.wd && R.some(d => d.wd === w) ? 'disabled' : ''}>${WD_NAMES[w]}</option>`).join('')}</select></label></div>
     ${D.slots.length ? '' : '<div class="muted" style="margin-top:10px">No exercises on this day yet.</div>'}
     <div style="margin-top:10px">${D.slots.map((sl, si) => `<div class="edrow"><div class="edn"><b>${esc(sl.opts[0].n)}</b><span>${safeN(sl.sets)} × ${esc(sl.reps)} · rest ${fmtT(safeN(sl.rest))}${sl.opts.length > 1 ? ` · ${sl.opts.length - 1} swaps` : ''}</span></div>
-      <button class="cbtn" data-edmv="${si}:-1" ${si === 0 ? 'disabled' : ''}>↑</button><button class="cbtn" data-edmv="${si}:1" ${si === D.slots.length - 1 ? 'disabled' : ''}>↓</button><button class="cbtn" data-ededit="${si}">✎</button><button class="cbtn" data-eddel="${si}">✕</button></div>`).join('')}</div>
-    <button class="btn acc" data-ededit="new">＋ Add exercise</button>
+      <button class="cbtn" data-edmv="${si}:-1" ${si === 0 ? 'disabled' : ''}>↑</button><button class="cbtn" data-edmv="${si}:1" ${si === D.slots.length - 1 ? 'disabled' : ''}>↓</button><button class="cbtn" data-ededit="${si}" aria-label="Edit"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19z"/></svg></button><button class="cbtn" data-eddel="${si}">✕</button></div>`).join('')}</div>
+    <button class="btn acc" data-ededit="new">Add exercise</button>
     ${R.length > 1 ? '<button class="btn ghost" data-eddayrm>Remove this day</button>' : ''}
     ${ED_FOR || (typeof hasCoach === 'function' && hasCoach()) ? '' : S.settings.plan ? '<button class="btn ghost" data-genre>Regenerate plan</button>' : '<button class="btn ghost" data-buildplan>Generate a plan for me</button>'}`);
 }
@@ -648,7 +650,7 @@ function saveSlot(si) {
     if (si === 'new') D.slots.push({ ...vals, ...(t ? { time: t } : {}), opts: [opt] });
     else { const s = D.slots[+si]; Object.assign(s, vals); if (t) s.time = t; else delete s.time; s.opts[0] = opt; }
   });
-  toast('✅ Routine updated'); editRoutine();
+  toast('Routine updated'); editRoutine();
 }
 
 /* =====================================================================
@@ -662,7 +664,7 @@ function icsSheet() {
     <label class="fld">Gym time<input type="time" id="rmT" value="${r.time}"></label>
     <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">${baseRoutine().map((d, i) => `<button class="chip ${remOn(r, i) ? 'on' : ''}" data-rmday="${i}">${esc(d.d)}</button>`).join('')}</div>
     <div class="hrow" style="margin-top:8px"><span>Photo check-in on the 1st of each month</span><button class="chip ${r.photo ? 'on' : ''}" data-rmphoto>${r.photo ? 'On' : 'Off'}</button></div>
-    <button class="btn acc" data-rmgo>📅 Add to calendar</button>
+    <button class="btn acc" data-rmgo>Add to calendar</button>
     <div class="muted" style="font-size:12px;margin-top:8px">iPhone: it opens Calendar, tap <b>Add All</b>. Android: open the downloaded file with Google Calendar.</div>`);
 }
 function buildICS() {
@@ -698,13 +700,13 @@ function addToCalendar() {
 function moreExtras() {
   const af = S.settings.autoFill !== false;
   return `<div class="card"><h3>Training tools</h3>
-    <div class="hrow"><span>✏️ Edit my routine</span><button class="chip acc" data-edopen>Edit</button></div>
-    <div class="hrow"><span>⭐ Exercise library & favorites</span><button class="chip" data-libopen>Open</button></div>
-    <div class="hrow"><span>🧠 Remembered preferences</span><button class="chip" data-prefopen>View</button></div>
-    <div class="hrow"><span>🏋️ Plate calculator</span><button class="chip" data-plates="">Open</button></div>
-    <div class="hrow"><span>📅 Gym & photo reminders</span><button class="chip" data-icsopen>Set up</button></div>
-    <div class="hrow"><span>📤 Monthly recap card</span><button class="chip" data-recap>Make</button></div>
-    <div class="hrow"><span>💪 Ask how hard each set felt (smarter weight jumps)</span><button class="chip ${S.settings.askEffort !== false ? 'on' : ''}" data-askeffort>${S.settings.askEffort !== false ? 'On' : 'Off'}</button></div>
+    <div class="hrow"><span>Edit my routine</span><button class="chip acc" data-edopen>Edit</button></div>
+    <div class="hrow"><span>Exercise library & favorites</span><button class="chip" data-libopen>Open</button></div>
+    <div class="hrow"><span>Remembered preferences</span><button class="chip" data-prefopen>View</button></div>
+    <div class="hrow"><span>Plate calculator</span><button class="chip" data-plates="">Open</button></div>
+    <div class="hrow"><span>Gym & photo reminders</span><button class="chip" data-icsopen>Set up</button></div>
+    <div class="hrow"><span>Monthly recap card</span><button class="chip" data-recap>Make</button></div>
+    <div class="hrow"><span>Ask how hard each set felt (smarter weight jumps)</span><button class="chip ${S.settings.askEffort !== false ? 'on' : ''}" data-askeffort>${S.settings.askEffort !== false ? 'On' : 'Off'}</button></div>
     <div class="hrow"><span>Auto-fill suggested weights</span><button class="chip ${af ? 'on' : ''}" data-autofill>${af ? 'On' : 'Off'}</button></div>
     <div class="hrow"><span>Deload this week (half sets, ~60%)</span><button class="chip ${isDeload(curWeek) ? 'on' : ''}" data-deload="${isDeload(curWeek) ? 'off' : 'on'}">${isDeload(curWeek) ? 'On' : 'Off'}</button></div>
     <div class="muted" style="font-size:12px;margin-top:6px">Health apps: web apps can't connect to Apple Health, and Google has shut down Google Fit's API. Use the CSV exports below to move your data anywhere.</div></div>`;
@@ -727,12 +729,12 @@ function swapSheet(si) {
   const fv = pool.filter(o => isFav(o.n)), fvSet = new Set(fv.map(o => o.n.toLowerCase()));
   const shown = new Set(fvSet);
   let h = `<h3>Swap exercise</h3><div class="sub">Tap ★ to pin a favorite to the top of its muscle group. Each exercise keeps its own weight log.</div>
-    <input class="swsearch" id="swq" placeholder="🔍 Search all ${LIB_ALL.length}+ exercises" autocomplete="off"><div id="swList">`;
-  if (fv.length) h += `<div class="swh">⭐ Your favorites · ${cats.map(c => LIB_CAT_NAMES[c].toLowerCase()).join(' & ')}</div>` + fv.map(o => optHtml(o, pick(o), o.n === sl.opts[0].n ? '<div class="cur">YOUR ORIGINAL</div>' : '', on(o))).join('');
+    <input class="swsearch" id="swq" placeholder="Search all ${LIB_ALL.length}+ exercises" autocomplete="off"><div id="swList">`;
+  if (fv.length) h += `<div class="swh">Your favorites · ${cats.map(c => LIB_CAT_NAMES[c].toLowerCase()).join(' & ')}</div>` + fv.map(o => optHtml(o, pick(o), o.n === sl.opts[0].n ? '<div class="cur">YOUR ORIGINAL</div>' : '', on(o))).join('');
   const use = S.settings.swapUse || {};
   const usual = pool.filter(o => use[o.n.toLowerCase()] && !shown.has(o.n.toLowerCase())).sort((x, y) => (use[y.n.toLowerCase()].c - use[x.n.toLowerCase()].c) || (use[y.n.toLowerCase()].t - use[x.n.toLowerCase()].t)).slice(0, 4);
   usual.forEach(o => shown.add(o.n.toLowerCase()));
-  if (usual.length) h += `<div class="swh">🧠 Your usual swaps</div>` + usual.map(o => optHtml(o, pick(o), `<div class="cur">PICKED ${use[o.n.toLowerCase()].c}×</div>`, on(o))).join('');
+  if (usual.length) h += `<div class="swh">Your usual swaps</div>` + usual.map(o => optHtml(o, pick(o), `<div class="cur">PICKED ${use[o.n.toLowerCase()].c}×</div>`, on(o))).join('');
   const cur8 = sl.opts.filter(o => !shown.has(o.n.toLowerCase())); cur8.forEach(o => shown.add(o.n.toLowerCase()));
   if (cur8.length) h += `<div class="swh">Best picks for this slot</div>` + cur8.map(o => optHtml(o, pick(o), o.n === sl.opts[0].n ? '<div class="cur">YOUR ORIGINAL</div>' : '', on(o))).join('');
   for (const c of cats) {
@@ -746,7 +748,7 @@ function swapSheet(si) {
 function libSheet() {
   const n = Object.keys(favs()).length, seen = new Set();
   let h = `<h3>Exercise library</h3><div class="sub">${LIB_ALL.length} exercises. Tap ★ to pin favorites. They show first in their muscle group whenever you swap. <b>${n}</b> pinned so far.</div>
-    <input class="swsearch" id="swq" placeholder="🔍 Search exercises" autocomplete="off"><div id="swList">`;
+    <input class="swsearch" id="swq" placeholder="Search exercises" autocomplete="off"><div id="swList">`;
   for (const c in LIB) { const list = favFirst(LIB[c].filter(o => !seen.has(o.n.toLowerCase()))); list.forEach(o => seen.add(o.n.toLowerCase())); h += `<div class="swh">${LIB_CAT_NAMES[c]}${list.some(o => isFav(o.n)) ? ' · ⭐ ' + list.filter(o => isFav(o.n)).length : ''}</div>` + list.map(o => optHtml(o, '', '')).join(''); }
   h += `<div class="muted swnone hide" style="padding:16px 0;text-align:center">No match.</div></div>`;
   openSheet(h);
@@ -767,7 +769,7 @@ document.addEventListener('click', e => { if (appOff()) return;
   S.settings.favs = F; touchSettings();
   document.querySelectorAll('[data-fav]').forEach(x => { if (x.dataset.fav.toLowerCase() === k) x.classList.toggle('on', on); });
   const cat = Object.keys(LIB).find(c => LIB[c].some(o => o.n.toLowerCase() === k));
-  toast(on ? `⭐ Pinned${cat ? ' to the top of ' + LIB_CAT_NAMES[cat].toLowerCase() : ''}` : 'Unpinned', 1600);
+  toast(on ? `Pinned${cat ? ' to the top of ' + LIB_CAT_NAMES[cat].toLowerCase() : ''}` : 'Unpinned', 1600);
 }, true);
 document.addEventListener('click', e => { if (appOff()) return;
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
@@ -829,12 +831,9 @@ function burst(ch, n) {
 const NOSLEEP_SRC = 'data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAW+bW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAAAld0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAAAAABAAAAAAHPbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABem1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAATpzdGJsAAAAtnN0c2QAAAAAAAAAAQAAAKZhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2MC4zMS4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAALGF2Y0MBQsAK/+EAFWdCwAraewEQAAADABAAAAMAIPEiagEABGjOD8gAAAAQcGFzcAAAAAEAAAABAAAAFGJ0cnQAAAAAAAAKMAAACjAAAAAYc3R0cwAAAAAAAAABAAAAAgAAQAAAAAAUc3RzcwAAAAAAAAABAAAAAQAAABxzdHNjAAAAAAAAAAEAAAABAAAAAQAAAAEAAAAcc3RzegAAAAAAAAAAAAAAAgAAAoMAAAAJAAAAGHN0Y28AAAAAAAAAAgAABgMAAAimAAACkXRyYWsAAABcdGtoZAAAAAMAAAAAAAAAAAAAAAIAAAAAAAAH0AAAAAAAAAAAAAAAAQEAAAAAAQAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAACRlZHRzAAAAHGVsc3QAAAAAAAAAAQAAB9AAAAQAAAEAAAAAAgltZGlhAAAAIG1kaGQAAAAAAAAAAAAAAAAAAB9AAABCgFXEAAAAAAAtaGRscgAAAAAAAAAAc291bgAAAAAAAAAAAAAAAFNvdW5kSGFuZGxlcgAAAAG0bWluZgAAABBzbWhkAAAAAAAAAAAAAAAkZGluZgAAABxkcmVmAAAAAAAAAAEAAAAMdXJsIAAAAAEAAAF4c3RibAAAAH5zdHNkAAAAAAAAAAEAAABubXA0YQAAAAAAAAABAAAAAAAAAAAAAQAQAAAAAB9AAAAAAAA2ZXNkcwAAAAADgICAJQACAASAgIAXQBUAAAAAAB9AAAABPwWAgIAFFYhW5QAGgICAAQIAAAAUYnRydAAAAAAAAB9AAAABPwAAACBzdHRzAAAAAAAAAAIAAAAQAAAEAAAAAAEAAAKAAAAAKHN0c2MAAAAAAAAAAgAAAAEAAAABAAAAAQAAAAIAAAAIAAAAAQAAAFhzdHN6AAAAAAAAAAAAAAARAAAAFQAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAcc3RjbwAAAAAAAAADAAAF7gAACIYAAAivAAAAGnNncGQBAAAAcm9sbAAAAAIAAAAB//8AAAAcc2JncAAAAAByb2xsAAAAAQAAABEAAAABAAAAYnVkdGEAAABabWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAbWRpcmFwcGwAAAAAAAAAAAAAAAAtaWxzdAAAACWpdG9vAAAAHWRhdGEAAAABAAAAAExhdmY2MC4xNi4xMDAAAAAIZnJlZQAAAultZGF03gIATGF2YzYwLjMxLjEwMgACMEAOAAACbQYF//9p3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE2NCByMzEwOCAzMWUxOWY5IC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAtIENvcHlsZWZ0IDIwMDMtMjAyMyAtIGh0dHA6Ly93d3cudmlkZW9sYW4ub3JnL3gyNjQuaHRtbCAtIG9wdGlvbnM6IGNhYmFjPTAgcmVmPTEgZGVibG9jaz0xOjA6MCBhbmFseXNlPTB4MToweDEgbWU9aGV4IHN1Ym1lPTIgcHN5PTEgcHN5X3JkPTEuMDA6MC4wMCBtaXhlZF9yZWY9MCBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTAgOHg4ZGN0PTAgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9MCB0aHJlYWRzPTEgbG9va2FoZWFkX3RocmVhZHM9MSBzbGljZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIGNvbnN0cmFpbmVkX2ludHJhPTAgYmZyYW1lcz0wIHdlaWdodHA9MCBrZXlpbnQ9MjUwIGtleWludF9taW49MSBzY2VuZWN1dD00MCBpbnRyYV9yZWZyZXNoPTAgcmNfbG9va2FoZWFkPTEwIHJjPWNyZiBtYnRyZWU9MSBjcmY9MjMuMCBxY29tcD0wLjYwIHFwbWluPTAgcXBtYXg9NjkgcXBzdGVwPTQgaXBfcmF0aW89MS40MCBhcT0xOjEuMDAAgAAAAA5liIQFv///D0UAAU9/gAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABUGaIBX1ARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAc=';
 let cafVideo = null, cafState = 'off';
 const cafOn = () => { const v = localStorage.getItem('gymp.caffeine'); return v == null ? S.settings.wake !== false : v === '1'; };
-function cafPaint() {
-  const b = $('cafBtn'); if (!b) return;
-  const on = cafOn() && (cafState === 'lock' || cafState === 'video');
-  b.classList.toggle('on', on); b.classList.toggle('warn', cafOn() && cafState === 'failed');
-  b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  b.title = !cafOn() ? 'Caffeine off: screen can sleep' : on ? 'Caffeine on: screen stays awake' : cafState === 'failed' ? 'This browser blocks staying awake' : 'Tap anywhere to start Caffeine';
+function cafPaint() { // the "Keep screen awake" row in the menu
+  const on = cafOn() && (cafState === 'lock' || cafState === 'video'), b = $('hmCafS');
+  b.textContent = cafOn() && cafState === 'failed' ? 'Blocked here' : cafOn() ? 'On' : 'Off'; b.classList.toggle('on', on); $('hmCaf').setAttribute('aria-pressed', on);
 }
 async function cafStart() {
   if (!cafOn() || document.hidden) { cafPaint(); return; }
@@ -866,13 +865,12 @@ function cafStop() {
 }
 async function setCaffeine(on) {
   localStorage.setItem('gymp.caffeine', on ? '1' : '0');
-  if (on) { await cafStart(); toast(cafState === 'failed' ? '☕ This browser won\'t let the app stay awake. Try opening it from the home screen' : '☕ Caffeine on. Screen stays awake while the app is open', 2600); }
-  else { cafStop(); toast('😴 Caffeine off. Screen sleeps normally', 1800); }
+  if (on) { await cafStart(); toast(cafState === 'failed' ? 'This browser won\'t let the app stay awake. Try opening it from the home screen' : 'Caffeine on. Screen stays awake while the app is open', 2600); }
+  else { cafStop(); toast('Caffeine off. Screen sleeps normally', 1800); }
 }
 keepAwake = cafStart;
 document.addEventListener('visibilitychange', () => { if (appOff()) return; if (document.hidden) { if (cafState === 'lock') cafState = 'off'; } else cafStart(); });
-$('wkpill').insertAdjacentHTML('afterend', '<button class="cafbtn" id="cafBtn" aria-label="Caffeine: keep screen awake"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="steam" d="M8 3c-1 1 1 2 0 3M12 2c-1 1 1 2 0 3M16 3c-1 1 1 2 0 3"/><path d="M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17"/></svg></button>');
-$('cafBtn').addEventListener('click', () => setCaffeine(!cafOn())); // first paint happens in startApp (S isn't loaded yet here)
+$('hmCaf').addEventListener('click', () => setCaffeine(!cafOn())); // first paint happens in startApp (S isn't loaded yet here)
 
 
 /* =====================================================================
@@ -892,12 +890,12 @@ function sessStart(min) {
   localStorage.setItem('gymp.sessLast', String(min));
   mutSess(s => { for (const k in s) delete s[k]; Object.assign(s, { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), by: PROF, dur, end: Date.now() + dur * 1000, state: 'run', started: Date.now() }); });
   closeSheet(); beep(880, .08, .18); buzz(30);
-  toast(`⏱ ${min} min session started`, 2400);
+  toast(`${min} min session started`, 2400);
 }
 function sessPause() { mutSess(s => { s.left = sessLeft(s); s.state = 'pause'; }); }
 function sessResume() { mutSess(s => { s.end = Date.now() + s.left * 1000; s.state = 'run'; }); }
 function sessAdd(min) { mutSess(s => { if (s.state === 'pause') s.left += min * 60; else s.end = Math.max(s.end, Date.now()) + min * 60e3; s.dur += min * 60; }); toast(`+${min} min added`, 1500); }
-function sessStop() { mutSess(s => { s.state = 'stop'; }); closeSheet(); toast('⏹ Session ended', 1600); }
+function sessStop() { mutSess(s => { s.state = 'stop'; }); closeSheet(); toast('Session ended', 1600); }
 function sessIngest(ns) {
   const cur2 = getSess();
   if (!ns || !ns.u || (cur2 && (cur2.u || 0) >= ns.u)) return;
@@ -905,11 +903,11 @@ function sessIngest(ns) {
   if (fromPartner(ns)) {
     const nm = whoName(ns.who), same = cur2 && cur2.id === ns.id;
     let msg = null;
-    if (!same && ns.state === 'run') msg = `⏱ ${nm} started a ${Math.round(ns.dur / 60)} min session`;
-    else if (same && ns.state === 'pause' && cur2.state !== 'pause') msg = `⏸ ${nm} paused the session timer`;
+    if (!same && ns.state === 'run') msg = `${nm} started a ${Math.round(ns.dur / 60)} min session`;
+    else if (same && ns.state === 'pause' && cur2.state !== 'pause') msg = `${nm} paused the session timer`;
     else if (same && ns.state === 'run' && cur2.state === 'pause') msg = `▶️ ${nm} resumed the session timer`;
-    else if (same && ns.state === 'stop' && cur2.state !== 'stop') msg = `⏹ ${nm} ended the session`;
-    else if (same && ns.dur > cur2.dur) msg = `⏱ ${nm} added ${Math.round((ns.dur - cur2.dur) / 60)} min`;
+    else if (same && ns.state === 'stop' && cur2.state !== 'stop') msg = `${nm} ended the session`;
+    else if (same && ns.dur > cur2.dur) msg = `${nm} added ${Math.round((ns.dur - cur2.dur) / 60)} min`;
     if (msg) { toast(msg, 2800); beep(1046, .07, .14); buzz(30); }
   }
   renderSess(true);
@@ -957,8 +955,8 @@ function sessTick() {
   F.push(...due); for (const k in fired) if (k !== s.id) delete fired[k];
   localStorage.setItem('gymp.sessFired', JSON.stringify(fired));
   const t = Math.min(...due);
-  if (t === 0) { toast("⏰ Time's up! Finish your last set", 5000); beep(880, .2, .35); setTimeout(() => beep(880, .2, .35), 300); setTimeout(() => beep(1175, .4, .35), 600); buzz([250, 120, 250, 120, 500]); burst('⏰', 10); }
-  else { toast(t === 60 ? '⏱ 1 minute left' : `⏱ ${t / 60} minutes left`, 3000); beep(988, .1, .25); setTimeout(() => beep(988, .1, .25), 180); buzz([80, 60, 80]); }
+  if (t === 0) { toast("Time's up! Finish your last set", 5000); beep(880, .2, .35); setTimeout(() => beep(880, .2, .35), 300); setTimeout(() => beep(1175, .4, .35), 600); buzz([250, 120, 250, 120, 500]); burst('⏰', 10); }
+  else { toast(t === 60 ? '⏱ 1 minute left' : `${t / 60} minutes left`, 3000); beep(988, .1, .25); setTimeout(() => beep(988, .1, .25), 180); buzz([80, 60, 80]); }
 }
 document.querySelector('header').insertAdjacentHTML('afterend', '<div id="sessBar"></div>');
 setInterval(() => { if (!appOff()) renderSess(false); }, 1000);
@@ -981,7 +979,7 @@ document.addEventListener('click', e => { if (appOff()) return;
 document.addEventListener('click', async e => { if (appOff()) return;
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
   if (d.hseg) { histSeg = d.hseg; renderHistory(); return; }
-  if (d.appear) { appearance = d.appear; localStorage.setItem('gymp.appearance', d.appear); S.settings.appearance = d.appear; touchSettings(); applyTheme(); renderAll(); toast(d.appear === 'auto' ? 'Appearance follows your phone' : (d.appear === 'light' ? '☀️ Light mode' : '🌙 Dark mode'), 1500); return; }
+  if (d.appear) { appearance = d.appear; localStorage.setItem('gymp.appearance', d.appear); S.settings.appearance = d.appear; touchSettings(); applyTheme(); renderAll(); toast(d.appear === 'auto' ? 'Appearance follows your phone' : (d.appear === 'light' ? 'Light mode' : 'Dark mode'), 1500); return; }
   if (d.warm !== undefined) return warmSheet(+d.warm);
   if (d.wu !== undefined) { t.classList.toggle('done'); return; }
   if (d.plates !== undefined) return plateSheet(d.plates === '' ? null : +d.plates);
@@ -1007,7 +1005,7 @@ document.addEventListener('click', async e => { if (appOff()) return;
   if (d.fadd) { const [k, a] = d.fadd.split(':'); setFuel(fuelDate, k, num(fuelOf(fuelDate)[k]) + num(a)); renderFuel(); if (k === 'water' && +a > 0) beep(990, .05, .15); return; }
   if (d.calc !== undefined) return calcSheet();
   if (d.calcgo !== undefined) return calcGo();
-  if (d.calcuse) { const [c, p] = d.calcuse.split('|').map(Number); S.settings.goals = { ...(S.settings.goals || {}), cal: c, protein: p }; touchSettings(); closeSheet(); renderFuel(); toast('🎯 Goals set'); return; }
+  if (d.calcuse) { const [c, p] = d.calcuse.split('|').map(Number); S.settings.goals = { ...(S.settings.goals || {}), cal: c, protein: p }; touchSettings(); closeSheet(); renderFuel(); toast('Goals set'); return; }
   // routine editor
   if (d.edopen !== undefined) { ED_FOR = null; edDay = cur; return editRoutine(); }
   if (d.edday) { saveTitle(); edDay = +d.edday; return editRoutine(); }

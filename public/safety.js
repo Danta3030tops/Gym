@@ -21,8 +21,8 @@ async function loadBox() { const r = await chRpc('app_admin_inbox'); if (!r.erro
 function sfPersonSheet(id) {
   const p = sfWho(id); if (!p || id === uid()) return; const bl = sfBlocked(id);
   openSheet(`<div class="hello" style="margin:0 0 12px">${frAv(p)}<div><b>${esc(frName(p))}</b><span>@${esc(p.username)}${p.role === 'trainer' ? ' · Coach' : ''}</span></div></div>
-    <button class="btn" data-sfreport="${esc(id)}">🚩 Report</button>
-    <button class="btn ghost" ${bl ? `data-sfunblock="${esc(id)}"` : `data-sfblock="${esc(id)}" style="color:#ff453a"`}>${bl ? 'Unblock' : 'Block'}</button>`);
+    <button class="btn" data-sfreport="${esc(id)}">Report</button>
+    <button class="btn ghost" ${bl ? `data-sfunblock="${esc(id)}"` : `data-sfblock="${esc(id)}" style="color:var(--bad)"`}>${bl ? 'Unblock' : 'Block'}</button>`);
 }
 function sfBlockSheet(id) {
   const p = sfWho(id); if (!p) return;
@@ -62,7 +62,7 @@ async function sfSend() {
 /* somebody else's message in a chat */
 function sfMsgSheet(m) {
   openSheet(`<p style="margin:4px 2px 10px">${esc(m.body || '')}</p><div class="muted" style="margin:0 2px 12px">${esc(frName(chProf(m.sender)))}, ${chDay(m.created_at)}, ${chTime(m.created_at)}</div>
-    <button class="btn" data-sfreportmsg="${esc(String(m.id))}">🚩 Report message</button><button class="btn ghost" data-sfperson="${esc(m.sender)}">Block or report ${esc(frName(chProf(m.sender)))}</button>`);
+    <button class="btn" data-sfreportmsg="${esc(String(m.id))}">Report message</button><button class="btn ghost" data-sfperson="${esc(m.sender)}">Block or report ${esc(frName(chProf(m.sender)))}</button>`);
 }
 
 /* ---------- delete my account ---------- */
@@ -116,8 +116,8 @@ async function coachApplySend() {
   if (r.error) return toast('Couldn’t send that. Try again in a moment.', 3500);
   closeSheet(); toast('Sent. We’ll let you know.'); await loadTrainers();
 }
-Object.assign(NOTE_TEXT, { coach_ok: () => '✅ You’re approved to coach. You can accept clients now.', coach_no: () => '📋 We couldn’t approve your coach account yet. Open Clients to add more details.',
-  coach_ask: () => '📋 A coach is waiting for your approval. Open Settings.', report: () => '🚩 Someone sent a report. Open Settings.' });
+Object.assign(NOTE_TEXT, { coach_ok: () => 'You’re approved to coach. You can accept clients now.', coach_no: () => 'We couldn’t approve your coach account yet. Open Clients to add more details.',
+  coach_ask: () => 'A coach is waiting for your approval. Open Settings.', report: () => 'Someone sent a report. Open Settings.' });
 
 /* ---------- Settings: privacy and safety, and the admin card ---------- */
 function adminHtml() {
@@ -127,7 +127,7 @@ function adminHtml() {
       <div class="row" style="margin-top:8px"><button class="chip acc" data-sfcoach="yes:${esc(c.user_id)}">Approve</button><button class="chip" data-sfcoach="no:${esc(c.user_id)}">Decline</button></div></div>`).join('')}
     ${rep.map(r => `<div class="pv"><div class="pv-h"><b>@${esc(r.name)}</b><span>${esc((SF_WHY.find(w => w[0] === r.why) || ['', ''])[1])} · ${esc(frAgo(r.created_at))}</span></div>${r.said ? `<p style="margin:4px 0">“${esc(r.said)}”</p>` : ''}
       <div class="muted">${r.note ? esc(r.note) + '<br>' : ''}Reported by ${r.by_name ? '@' + esc(r.by_name) : 'a deleted account'}</div>
-      <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px"><button class="chip" data-sfact="none:${+r.id}">Nothing wrong</button>${r.msg_id ? `<button class="chip" data-sfact="delete:${+r.id}">Delete message</button>` : ''}<button class="chip" data-sfact="photo:${+r.id}">Remove photo</button><button class="chip" data-sfact="suspend:${+r.id}" style="color:#ff453a">Suspend</button></div></div>`).join('')}
+      <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px"><button class="chip" data-sfact="none:${+r.id}">Nothing wrong</button>${r.msg_id ? `<button class="chip" data-sfact="delete:${+r.id}">Delete message</button>` : ''}<button class="chip" data-sfact="photo:${+r.id}">Remove photo</button><button class="chip" data-sfact="suspend:${+r.id}" style="color:var(--bad)">Suspend</button></div></div>`).join('')}
     ${su.length ? `<h3 style="margin-top:14px">Suspended</h3>${su.map(p => `<div class="hrow"><span>@${esc(p.name)}</span><button class="chip" data-sflift="${esc(p.id)}">Lift</button></div>`).join('')}` : ''}</div>`;
 }
 async function sfAdmin(fn, args, msg) {
@@ -141,7 +141,7 @@ renderMore = function () {
   const foot = [...document.querySelectorAll('#more > .foot')].pop(); if (!foot) return;
   foot.insertAdjacentHTML('beforebegin', `${SF.admin ? adminHtml() : ''}<div class="card" id="sfCard"><h3>Privacy and safety</h3>
     <div class="hrow"><span>Blocked people</span><button class="chip" data-sfblocks>${SF.blocks.length || 'None'}</button></div>
-    <div class="hrow"><span>Delete my account and everything in it</span><button class="chip" data-sfdel style="color:#ff453a">Delete</button></div></div>`);
+    <div class="hrow"><span>Delete my account and everything in it</span><button class="chip" data-sfdel style="color:var(--bad)">Delete</button></div></div>`);
 };
 
 document.addEventListener('click', e => {

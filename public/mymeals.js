@@ -12,9 +12,9 @@ function mySheet() {
     <label class="fld">Meal name<input id="myN" maxlength="60" value="${esc(m.n)}" placeholder="e.g. Chicken, rice and veg"></label>
     <div style="margin-top:10px">${m.items.length ? m.items.map((it, i) => `<div class="mlitem"><div><b>${esc(it.n)}</b><span>${macLine(it)}</span></div><button class="cbtn" data-myidel="${i}" aria-label="Remove">✕</button></div>`).join('') : '<div class="muted">No ingredients yet.</div>'}</div>
     ${m.items.length ? `<div class="hrow" style="margin-top:6px"><span>Whole meal</span><b>${macLine(t)}</b></div>` : ''}
-    ${m.items.length < MY_ITEMS ? '<button class="btn" data-myadd>＋ Add ingredient</button>' : ''}
+    ${m.items.length < MY_ITEMS ? '<button class="btn" data-myadd>Add ingredient</button>' : ''}
     <button class="btn acc" data-mysave ${m.items.length ? '' : 'disabled'}>Save meal</button>
-    ${isNew ? '' : '<button class="btn ghost" data-mydel style="color:#ff453a">Delete meal</button>'}`);
+    ${isNew ? '' : '<button class="btn ghost" data-mydel style="color:var(--bad)">Delete meal</button>'}`);
 }
 const myName = () => { const el = $('myN'); if (el && MY.draft) MY.draft.n = el.value.trim().slice(0, 60); };
 function mySave() {
@@ -30,7 +30,7 @@ const myItems = items => items.slice(0, MY_ITEMS).map(i => ({ n: String(i.n || '
 const mySig = items => JSON.stringify(myItems(items).map(i => [i.n, i.cal, i.p, i.c, i.f]));
 function myMealBtn(mi, m) {
   const saved = myMeals().some(x => mySig(x.items) === mySig(m.items));
-  return saved ? '<div class="muted" style="margin-top:6px;font-size:13px">✓ In My meals</div>' : `<button class="chip" data-myfrom="${mi}" style="margin-top:6px">＋ Save as my meal</button>`;
+  return saved ? '<div class="muted" style="margin-top:6px;font-size:13px">✓ In My meals</div>' : `<button class="chip" data-myfrom="${mi}" style="margin-top:6px">Save as my meal</button>`;
 }
 /* the Fuel tab: a "My meals" card under the plan */
 const _myTop = mealsTopHtml;
@@ -38,7 +38,7 @@ mealsTopHtml = function () {
   const ms = myMeals();
   return _myTop() + `<div class="card" id="myMeals"><h3>My meals</h3>${ms.length ? ms.map(m => `<div class="mlitem"><div data-myedit="${esc(m.id)}" role="button" tabindex="0"><b>${esc(m.n)}</b><span>${m.items.length} ingredient${m.items.length === 1 ? '' : 's'} · ${macLine(myTot(m))}</span></div><button class="chip acc" data-mylog="${esc(m.id)}">Log</button></div>`).join('')
     : '<div class="muted">Save meals you eat often, like your usual breakfast, and log them in one tap.</div>'}
-    <button class="btn" data-mynew>＋ Build a meal</button></div>`;
+    <button class="btn" data-mynew>Build a meal</button></div>`;
 };
 document.addEventListener('click', e => {
   if (appOff()) return; const t = e.target.closest('[data-mynew],[data-myedit],[data-mylog],[data-myadd],[data-myidel],[data-mysave],[data-mydel],[data-mlsave="mym"],[data-myback],[data-myfrom]'); if (!t) return; const d = t.dataset;

@@ -42,17 +42,18 @@ function trPaint() {
 /* the Coach tab: everyone who is not a coach themselves */
 function renderCoachTab() {
   const el = $('coach'); if (!el) return;
+  const tc = trCoach(); hero('coach', { left: 'Coach', title: tc && tc.r.status === 'accepted' ? frName(tc.p) : 'Your coach', sub: tc ? (tc.r.status === 'accepted' ? 'Follows your training and your plan' : 'Waiting for them to accept') : 'Nobody yet, and that’s fine' });
   el.innerHTML = coachCardHtml() + `<div class="foot">${trCoach() ? 'Plan changes from your coach show up under Friends, in New for you.' : 'No coach? You can still build and edit your own plan from the menu.'}</div>`;
   if (Date.now() - TR.at > 5000 && typeof loadTrainers === 'function') loadTrainers();
 }
 function coachCardHtml() {
   const c = trCoach();
-  if (!c) return `<div class="card" id="trCard"><h3>Your coach</h3><div class="muted">Working with a trainer? Add them and they can follow your training, edit your plan and message you.</div><button class="btn" data-tradd>＋ Add your coach</button></div>`;
+  if (!c) return `<div class="card" id="trCard"><h3>Your coach</h3><div class="muted">Working with a trainer? Add them and they can follow your training, edit your plan and message you.</div><button class="btn" data-tradd>Add your coach</button></div>`;
   return `<div class="card" id="trCard"><h3>Your coach</h3><div class="edrow frow" data-sfperson="${esc(c.p.id)}">${frAv(c.p)}${frWho(c.p)}${c.r.status === 'accepted'
-    ? `<button class="chip acc" data-chdm="${esc(c.p.id)}">💬</button><button class="chip" data-trrm="${c.r.id}">Remove</button>` : `<button class="chip" data-trcancel="${c.r.id}">Cancel</button>`}</div>
+    ? `<button class="chip acc" data-chdm="${esc(c.p.id)}">Message</button><button class="chip" data-trrm="${c.r.id}">Remove</button>` : `<button class="chip" data-trcancel="${c.r.id}">Cancel</button>`}</div>
     <div class="muted" style="margin-top:8px">${c.r.status === 'accepted' ? 'Your coach can see your workouts, workout plan and meal plan, and can edit both plans. Your weight, measurements and food log stay private. Removing them ends that straight away.' : 'Waiting for them to accept.'}</div>
-    ${c.r.status !== 'accepted' ? '' : c.r.photos === 'asked' ? `<div class="nud" id="trPhAsk">📸 <b>${esc(frName(c.p).split(' ')[0])}</b> asked to see your progress photos. You can change this at any time.<div class="row" style="margin-top:8px"><button class="chip acc" data-trphotos="yes">Allow</button><button class="chip" data-trphotos="no">Not now</button></div></div>`
-      : c.r.photos === 'yes' ? `<div class="hrow" id="trPhOn" style="margin-top:6px"><span>📸 Your coach can see your progress photos</span><button class="chip" data-trphotos="no">Stop sharing</button></div>` : ''}</div>`;
+    ${c.r.status !== 'accepted' ? '' : c.r.photos === 'asked' ? `<div class="nud" id="trPhAsk"><b>${esc(frName(c.p).split(' ')[0])}</b> asked to see your progress photos. You can change this at any time.<div class="row" style="margin-top:8px"><button class="chip acc" data-trphotos="yes">Allow</button><button class="chip" data-trphotos="no">Not now</button></div></div>`
+      : c.r.photos === 'yes' ? `<div class="hrow" id="trPhOn" style="margin-top:6px"><span>Your coach can see your progress photos</span><button class="chip" data-trphotos="no">Stop sharing</button></div>` : ''}</div>`;
 }
 function trAddSheet() {
   openSheet(`<h3>Add your coach</h3><div class="sub">Type your trainer’s username. Once they accept, they can see your workouts and edit your workout and meal plans. Your weight, measurements and food log stay private.</div>
@@ -91,7 +92,7 @@ async function trAnswer(rid, ok, doneMsg) {
   TR.busy = false;
   if (error) return toast('Couldn’t do that. Check your connection and try again.', 3500);
   if (ok) sb.from('app_notes').insert({ user_id: row.client, from_id: uid(), kind: 'trainer_ok', body: '', data: {}, read: false }).then(() => { }, () => { });
-  toast(ok ? `🤝 ${frName(p)} is now your client` : doneMsg || 'Done');
+  toast(ok ? `${frName(p)} is now your client` : doneMsg || 'Done');
   await loadTrainers(); loadChats();
 }
 function trRemoveSheet(rid) {
@@ -105,14 +106,14 @@ function renderClients() {
   if (ME.role !== 'trainer') { $('clients').innerHTML = ''; return; }
   if (TR.view && trIsClient(TR.view)) { $('clients').innerHTML = clientViewHtml(); return; }
   const reqs = trReqs(), cl = trClients(), inbox = chInbox(), unread = inbox.filter(chUnread).length;
-  let h = `<div class="dayhead"><div><h2>Clients</h2><div class="sub">${cl.length ? cl.length + (cl.length === 1 ? ' client' : ' clients') : 'People you coach'}</div></div></div>
-    <div class="seg" style="margin-top:0">${[['clients', 'Clients' + (reqs.length ? ' · ' + reqs.length : '')], ['inbox', 'Inbox' + (unread ? ' · ' + unread : '')]].map(([k, t]) => `<button class="${TR.seg === k ? 'on' : ''}" data-trseg="${k}">${t}</button>`).join('')}</div>`;
+  hero('clients', { left: 'Coaching', title: TR.seg === 'inbox' ? 'Inbox' : 'Clients', sub: cl.length ? cl.length + (cl.length === 1 ? ' client' : ' clients') : 'People you coach', tabs: segHtml([['clients', 'Clients' + (reqs.length ? ' ' + reqs.length : '')], ['inbox', 'Inbox' + (unread ? ' ' + unread : '')]], TR.seg, 'trseg') });
+  let h = '';
   if (TR.seg === 'inbox') h += `<div class="card" id="trInbox"><h3>Messages from clients</h3>${inbox.length ? inbox.map(chRowHtml).join('') : '<div class="muted">No messages yet. Open a client and tap Message to start.</div>'}</div>`;
   else {
     h += coachApplyHtml();
     if (reqs.length) h += `<div class="card" id="trReqs"><h3>Requests</h3>${reqs.map(({ r, p }) => `<div class="edrow frow" data-sfperson="${esc(p.id)}">${frAv(p)}${frWho(p)}<button class="chip acc" data-trok="${r.id}">Accept</button><button class="chip" data-trno="${r.id}">Decline</button></div>`).join('')}</div>`;
     h += `<div class="card" id="trClients"><h3>Your clients</h3>${cl.length ? cl.map(({ p }) => { const st = lbStats(LB.sums[p.id]);
-      return `<div class="edrow frow" data-trview="${esc(p.id)}">${frAv(p)}<div class="edn"><b>${esc(frName(p))}</b><span>${st.today ? '🔥 Trained today' : st.lastT ? 'Last trained ' + frAgo(st.lastT) : '@' + esc(p.username)} · ${st.week} this week</span></div><span class="frchev">›</span></div>`; }).join('')
+      return `<div class="edrow frow" data-trview="${esc(p.id)}">${frAv(p)}<div class="edn"><b>${esc(frName(p))}</b><span>${st.today ? 'Trained today' : st.lastT ? 'Last trained ' + frAgo(st.lastT) : '@' + esc(p.username)} · ${st.week} this week</span></div><span class="frchev">›</span></div>`; }).join('')
       : `<div class="muted">No clients yet. Give people your username, <b>@${esc(ME.username)}</b>. They add you from Friends → People → Add your coach, and the request shows up here.</div>`}</div>`;
   }
   $('clients').innerHTML = h;
@@ -152,19 +153,19 @@ function trSessions(st, routine) {
 }
 function clientViewHtml() {
   const p = TR.profs[TR.view], v = TR.vr || {}, st = lbStats(LB.sums[p.id]), row = TR.rows.find(r => r.client === p.id && r.trainer === uid());
-  let h = `<div class="dayhead chead"><button class="cbtn" data-trback aria-label="Back to clients">‹</button><div class="chttl"><h2>${esc(frName(p))}</h2><div class="sub">@${esc(p.username)}</div></div></div>
-    <div class="card" id="trSum"><div class="tstats"><div><b>${st.week}</b><span>days this week</span></div><div><b>${st.streak}</b><span>day streak</span></div><div><b>${st.prs}</b><span>PRs this month</span></div></div>
-    <div class="muted" style="margin-top:8px">${st.today ? '🔥 Trained today' : st.lastT ? 'Last trained ' + frAgo(st.lastT) : 'No workouts logged yet'}</div>
-    <button class="btn acc" data-chdm="${esc(p.id)}">💬 Message</button></div>`;
+  hero('clients', { raw: `<div class="chead"><button class="cbtn" data-trback aria-label="Back to clients">${CHEV}</button><div class="chttl"><h2>${esc(frName(p))}</h2><div class="sub">@${esc(p.username)}</div></div></div>` });
+  let h = `<div class="card" id="trSum"><div class="tstats"><div><b>${st.week}</b><span>days this week</span></div><div><b>${st.streak}</b><span>day streak</span></div><div><b>${st.prs}</b><span>PRs this month</span></div></div>
+    <div class="muted" style="margin-top:8px">${st.today ? 'Trained today' : st.lastT ? 'Last trained ' + frAgo(st.lastT) : 'No workouts logged yet'}</div>
+    <button class="btn acc" data-chdm="${esc(p.id)}">Message</button></div>`;
   if (v.err) h += `<div class="card muted">Couldn’t load their plan. Check your connection and open them again.</div>`;
   else if (!v.loaded) h += `<div class="card muted">Loading their plan…</div>`;
   else {
     const ses = trSessions(v.st, v.routine);
-    h += `<div class="card" id="trPlan"><h3>Plan</h3>${v.routine.length ? v.routine.map(d => `<div class="pv"><div class="pv-h"><b>${esc(d.title)}</b><span>${esc(d.d || '')} · ${d.slots.length} exercises</span></div>${d.slots.map(sl => `<div class="pv-x"><b>${esc(sl.opts[0].n)}</b><span>${esc(String(sl.sets))} × ${esc(sl.reps)}</span></div>`).join('')}</div>`).join('') + `<button class="btn acc" data-tredit>✏️ Edit their plan</button><div class="muted" style="margin-top:8px">Changes apply straight away and ${esc(frName(p).split(' ')[0])} gets a notification.</div>`
+    h += `<div class="card" id="trPlan"><h3>Plan</h3>${v.routine.length ? v.routine.map(d => `<div class="pv"><div class="pv-h"><b>${esc(d.title)}</b><span>${esc(d.d || '')} · ${d.slots.length} exercises</span></div>${d.slots.map(sl => `<div class="pv-x"><b>${esc(sl.opts[0].n)}</b><span>${esc(String(sl.sets))} × ${esc(sl.reps)}</span></div>`).join('')}</div>`).join('') + `<button class="btn acc" data-tredit>Edit their plan</button><div class="muted" style="margin-top:8px">Changes apply straight away and ${esc(frName(p).split(' ')[0])} gets a notification.</div>`
       : `<div class="muted">${esc(frName(p).split(' ')[0])} hasn’t got a plan yet. They can build one from their Workout tab, or you can write it for them.</div><button class="btn acc" data-tredit>Start their plan</button>`}</div>
-      <div class="card" id="trLog"><h3>Recent sessions</h3>${ses.length ? ses.map(s => `<div class="hrow"><span>${fmtD(new Date(s.t), { weekday: 'short', month: 'short', day: 'numeric' })}</span><b style="flex:1">${esc(s.title)}</b><b class="acc2">${s.sets} sets</b></div>`).join('') : '<div class="muted">Nothing logged yet.</div>'}</div>`;
+      <div class="card" id="trLog"><h3>Recent sessions</h3>${ses.length ? ses.map(s => `<div class="hrow"><span>${fmtD(new Date(s.t), { weekday: 'short', month: 'short', day: 'numeric' })}</span><b style="flex:1">${esc(s.title)}</b><b class="acc2">${s.sets} set${s.sets === 1 ? '' : 's'}</b></div>`).join('') : '<div class="muted">Nothing logged yet.</div>'}</div>`;
   }
-  return h + (v.loaded ? clientPhotosHtml(p, row, v) : '') + (row ? `<div class="foot"><button class="chip" data-trrm="${row.id}" style="color:#ff453a">Remove client</button>${SF.ready ? ` <button class="chip" data-sfperson="${esc(p.id)}">Block or report</button>` : ''}</div>` : '');
+  return h + (v.loaded ? clientPhotosHtml(p, row, v) : '') + (row ? `<div class="foot"><button class="chip" data-trrm="${row.id}" style="color:var(--bad)">Remove client</button>${SF.ready ? ` <button class="chip" data-sfperson="${esc(p.id)}">Block or report</button>` : ''}</div>` : '');
 }
 /* edit a client's plan with the routine editor (extras.js reads ED_FOR) */
 function trEdit() {
@@ -210,7 +211,7 @@ async function trPhotosAnswer(ok) {
   const c = trCoach(); if (!c || !sb || !navigator.onLine) return toast('You’re offline. Try again when you’re connected.');
   const { error } = await sb.rpc('app_photos_answer', { t: c.p.id, ok }).then(r => r, e => ({ error: e }));
   if (error) return toast('Couldn’t save that. Try again.');
-  c.r.photos = ok ? 'yes' : 'no'; toast(ok ? '📸 Your coach can now see your progress photos' : 'Your progress photos are private', 3000); trPaint();
+  c.r.photos = ok ? 'yes' : 'no'; toast(ok ? 'Your coach can now see your progress photos' : 'Your progress photos are private', 3000); trPaint();
 }
 async function trPhotosAsk() {
   const cid = TR.view, row = TR.rows.find(r => r.client === cid && r.trainer === uid()); if (!row) return;
@@ -222,7 +223,7 @@ async function trPhotosAsk() {
 }
 function clientPhotosHtml(p, row, v) {
   const ph = (row && row.photos) || 'no', first = esc(frName(p).split(' ')[0]);
-  if (ph !== 'yes') return `<div class="card" id="trPhotos"><h3>Progress photos</h3><div class="muted">${ph === 'asked' ? `Waiting for ${first} to answer your request.` : `Private. ${first} decides whether you can see them.`}</div>${ph === 'no' ? '<button class="btn" data-trphotoask>📸 Ask to see them</button>' : ''}</div>`;
+  if (ph !== 'yes') return `<div class="card" id="trPhotos"><h3>Progress photos</h3><div class="muted">${ph === 'asked' ? `Waiting for ${first} to answer your request.` : `Private. ${first} decides whether you can see them.`}</div>${ph === 'no' ? '<button class="btn" data-trphotoask>Ask to see them</button>' : ''}</div>`;
   const all = (v.st && v.st.photos && typeof v.st.photos === 'object') ? v.st.photos : {}, ok = x => x && !x.del && typeof x.path === 'string' && x.path.startsWith(p.id + '/'); // only files in this client's own folder
   const months = Object.keys(all).filter(m => /^\d{4}-\d{2}$/.test(m) && all[m] && POSES.some(q => ok(all[m][q]))).sort().reverse().slice(0, 6);
   return `<div class="card" id="trPhotos"><h3>Progress photos</h3>${months.length ? months.map(m => `<div class="month"><div class="mh">${fmtMonth(m)}</div><div class="poses">${POSES.map(q => ok(all[m][q]) ? `<div class="pslot has"><img data-cph="${esc(all[m][q].path)}" alt=""><span class="pl">${q[0].toUpperCase() + q.slice(1)}</span></div>` : `<div class="pslot"><span>${q[0].toUpperCase() + q.slice(1)}</span><span style="font-size:10px">—</span></div>`).join('')}</div></div>`).join('')

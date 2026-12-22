@@ -10,15 +10,16 @@ const ACCENTS = [['#ff9f0a', 'Orange'], ['#bf5af2', 'Violet'], ['#0a84ff', 'Blue
 const hexRgb = h => { const n = parseInt(String(h).replace('#', ''), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 const rgbHex = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 const mix = (h, to, t) => rgbHex(hexRgb(h).map((v, i) => v + (to[i] - v) * t));
-const luma = h => { const [r, g, b] = hexRgb(h); return (r * 299 + g * 587 + b * 114) / 1000; };
+const lum = h => { const [r, g, b] = hexRgb(h).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const INK = '#1e1916', CREAM = '#fbf7f3'; // warm near-black and off-white: the app never uses pure black on white
+const accShow = c => c === '#ff9f0a' ? '#ff6a00' : c; // the colour saved as "Orange" is drawn as Spott's own orange
+/* the accent, darkened (or lightened) just enough to be read as text on that background */
+function readable(c, on, to) { let x = c; for (let t = .04; contrast(x, on) < 4.6 && t <= 1; t += .04) x = mix(c, to, t); return x; }
 function themeFor(color, mode) {
-  const c = /^#[0-9a-f]{6}$/i.test(color || '') ? color : ACCENTS[0][0], [r, g, b] = hexRgb(c);
-  const onacc = luma(c) > 150 ? '#1c1100' : '#ffffff';
-  if (mode === 'light') {
-    const acc = mix(c, [0, 0, 0], .06);
-    return { bg: '#f4f3f7', card: '#ffffff', card2: 'rgba(60,60,67,.06)', line: 'rgba(60,60,67,.14)', txt: '#000000', mut: 'rgba(60,60,67,.64)', acc, acc2: mix(c, [0, 0, 0], .32), onacc, dim: '#cdcad2', limb: '#8e8e93', navbg: 'rgba(255,255,255,.62)', bannerbg: `linear-gradient(135deg,rgba(${r},${g},${b},.2),rgba(${r},${g},${b},.06))`, bannerline: `rgba(${r},${g},${b},.3)` };
-  }
-  return { bg: '#000000', card: 'rgba(255,255,255,.07)', card2: 'rgba(255,255,255,.1)', line: 'rgba(255,255,255,.1)', txt: '#ffffff', mut: 'rgba(235,235,245,.62)', acc: c, acc2: mix(c, [255, 255, 255], .32), onacc, dim: '#48484a', limb: '#8e8e93', navbg: 'rgba(40,40,44,.55)', bannerbg: `linear-gradient(135deg,rgba(${r},${g},${b},.24),rgba(${r},${g},${b},.07))`, bannerline: `rgba(${r},${g},${b},.32)` };
+  const acc = accShow(/^#[0-9a-f]{6}$/i.test(color || '') ? color : ACCENTS[0][0]), onacc = contrast(INK, acc) >= contrast('#ffffff', acc) ? INK : '#ffffff';
+  if (mode === 'light') return { bg: '#f5f2ee', card: '#ffffff', card2: '#ebe7e2', line: '#e3ddd6', txt: INK, mut: '#625b55', acc, acc2: readable(acc, '#ebe7e2', [0, 0, 0]), onacc, btn: INK, btnt: '#ffffff', dim: '#cfc8c1', limb: '#8d847d', navbg: '#f5f2ee', bannerbg: '#ffffff', bannerline: '#e3ddd6' };
+  return { bg: '#1b1715', card: '#2a2421', card2: '#3b3430', line: '#3f3733', txt: CREAM, mut: '#b8aea7', acc, acc2: readable(acc, '#3b3430', [255, 255, 255]), onacc, btn: CREAM, btnt: INK, dim: '#5a504a', limb: '#93877f', navbg: '#1b1715', bannerbg: '#2a2421', bannerline: '#3f3733' };
 }
 const lightMQ = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
 let TH = themeFor(ACCENTS[0][0], 'dark'), themeColor = localStorage.getItem('gymp.color') || ACCENTS[0][0], appearance = localStorage.getItem('gymp.appearance') || 'auto';
@@ -28,7 +29,7 @@ function applyTheme(color) {
   const mode = resolveMode(), root = document.documentElement; TH = themeFor(themeColor, mode);
   root.dataset.mode = mode; root.style.colorScheme = mode;
   for (const k in TH) root.style.setProperty('--' + k, TH[k]);
-  document.querySelector('meta[name=theme-color]').setAttribute('content', TH.bg);
+  document.querySelector('meta[name=theme-color]').setAttribute('content', document.body && document.body.classList.contains('out') ? TH.bg : TH.acc);
 }
 if (lightMQ && lightMQ.addEventListener) lightMQ.addEventListener('change', () => { if (appearance === 'auto') applyTheme(); });
 applyTheme();
@@ -42,6 +43,7 @@ function saveLocal(uid, st) { st.updated = Date.now(); try { localStorage.setIte
 function forgetPeople(id) { if (id) for (const k of ['chats', 'friends', 'trainers', 'board', 'nudged', 'blocks']) localStorage.removeItem(`gymp.${k}.${id}`); }
 /* everything this app keeps for one account */
 function forgetAccount(id) { if (id) for (const k of Object.keys(localStorage)) if (k.startsWith('gymp.') && k.includes(id)) localStorage.removeItem(k); }
+const CHK = '<svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.700 4.700L19.200 7.400"/></svg>', CHEV = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 const initials = n => { const p = String(n || '?').trim().split(/\s+/); return ((p[0] || '?')[0] + (p[1] ? p[1][0] : (p[0] || '')[1] || '')).toUpperCase(); };
 
 /* ---------- never trust data other people can write ----------

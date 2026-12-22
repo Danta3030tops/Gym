@@ -19,7 +19,7 @@ function renderOb(dir) {
   if (step === 'profile') h = `<h1 class="ob-h">Welcome, @${esc(ME.username)}</h1><p class="ob-p">What should people call you${coach ? ', coach' : ''}?</p>
     <div class="grp"><label><span>Name</span><input id="obName" autocomplete="name" autocapitalize="words" maxlength="30" value="${esc(OB.name)}" placeholder="Your name"></label></div>
     <div class="au-lbl">Your colour</div>
-    <div class="swatches">${ACCENTS.map(([c, n]) => `<button class="sw ${c === OB.color ? 'on' : ''}" data-color="${c}" style="--c:${c}" aria-label="${n}"></button>`).join('')}</div>
+    <div class="swatches">${ACCENTS.map(([c, n]) => `<button class="sw ${c === OB.color ? 'on' : ''}" data-color="${c}" style="--c:${accShow(c)}" aria-label="${n}"></button>`).join('')}</div>
     <div class="ob-foot"><button class="au-go" data-obnext>Continue</button></div>`;
   if (step === 'coach') h = `<h1 class="ob-h">Are you training with a coach?</h1><p class="ob-p">If you have a personal trainer, they can write your plan and see your training here.</p>
     <div class="pick one"><button class="pk row" data-coachq="yes"><div><b>Yes, add my coach</b><span>Send them a request. Your coach builds your plan once they accept.</span></div></button>

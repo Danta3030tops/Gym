@@ -7,7 +7,7 @@ const FR = { rows: [], profs: {}, loaded: false, busy: false, ch: null, err: fal
 const frKey = () => 'gymp.friends.' + uid();
 const frOther = r => r.requester === uid() ? r.addressee : r.requester;
 const frName = p => p ? (p.display_name || p.username) : 'Someone';
-const frColor = p => /^#[0-9a-f]{6}$/i.test((p && p.color) || '') ? p.color : ACCENTS[0][0]; // never trust another person's colour string
+const frColor = p => /^#[0-9a-f]{6}$/i.test((p && p.color) || '') ? accShow(p.color) : accShow(ACCENTS[0][0]); // never trust another person's colour string
 const frAv = p => { const u = avUrl(p); return `<div class="lv-av" style="--pc:${frColor(p)}">${esc(initials(frName(p)))}${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : ''}</div>`; }; // the initials stay underneath, so a picture that fails to load just disappears
 document.addEventListener('error', e => { const t = e.target; if (t && t.matches && t.matches('.lv-av img')) t.remove(); }, true); // picture gone or offline: show the initials
 const frWho = p => `<div class="edn"><b>${esc(frName(p))}</b><span>@${esc(p ? p.username : '')}${p && p.role === 'trainer' ? ' · Coach' : ''}</span></div>`;
@@ -42,8 +42,10 @@ function renderFriends() {
   if (CH.open && chConv(CH.open)) return renderThread(); // an open conversation takes over the tab
   const inc = frIncoming(), out = frOutgoing(), acc = frAccepted(), off = !navigator.onLine, unread = chUnreadCount();
   if (!FR.seg) FR.seg = acc.length ? 'board' : 'people';
-  let h = `<div class="dayhead"><div><h2>Friends</h2><div class="sub">${acc.length ? acc.length + (acc.length === 1 ? ' friend' : ' friends') : 'Add people by their username'}</div></div></div>
-    <div class="seg" style="margin-top:0">${[['board', 'Leaderboard'], ['chats', 'Chats' + (unread ? ' · ' + unread : '')], ['people', 'People' + (inc.length ? ' · ' + inc.length : '')]].map(([k, t]) => `<button class="${FR.seg === k ? 'on' : ''}" data-frseg="${k}">${t}</button>`).join('')}</div>`;
+  const lm = LB_METRICS.find(x => x[0] === LB.metric) || LB_METRICS[0], many = acc.length ? acc.length + (acc.length === 1 ? ' friend' : ' friends') : 'Add people by their username';
+  hero('friends', { left: 'Friends', title: FR.seg === 'board' ? lm[1] : FR.seg === 'chats' ? 'Chats' : 'People', sub: FR.seg === 'board' && acc.length ? lm[3] : FR.seg === 'chats' ? (unread ? unread + ' unread' : 'All caught up') : many,
+    tabs: segHtml([['board', 'Leaderboard'], ['chats', 'Chats' + (unread ? ' ' + unread : '')], ['people', 'People' + (inc.length ? ' ' + inc.length : '')]], FR.seg, 'frseg') });
+  let h = '';
   if (NT.rows.length) h += `<div class="card" id="frNotes"><h3>New for you</h3>${NT.rows.slice(0, 8).map(n => `<div class="hrow"><b style="flex:1;font-weight:500">${esc(noteText(n))}</b><span>${esc(frAgo(n.created_at))}</span></div>`).join('')}
     ${NT.rows.length > 8 ? `<div class="muted">and ${NT.rows.length - 8} more</div>` : ''}<button class="btn ghost" data-ntclear>Clear</button></div>`;
   if (FR.seg === 'board') h += boardHtml();
@@ -52,7 +54,7 @@ function renderFriends() {
     if (inc.length) h += `<div class="card" id="frReqs"><h3>Requests</h3>${inc.map(({ r, p }) => `<div class="edrow frow" data-sfperson="${esc(p.id)}">${frAv(p)}${frWho(p)}<button class="chip acc" data-frok="${r.id}">Accept</button><button class="chip" data-frno="${r.id}">Decline</button></div>`).join('')}</div>`;
     h += `<div class="card" id="frList"><h3>Your friends</h3>${acc.length ? acc.map(({ r, p }) => `<div class="edrow frow" data-frview="${r.id}">${frAv(p)}${frWho(p)}<span class="frchev">›</span></div>`).join('')
       : `<div class="muted">${!FR.loaded && off ? 'You’re offline. Your friends show up here once you’re connected.' : 'No friends yet. Add someone by their username and they’ll get a request to accept.'}</div>`}
-      <button class="btn acc" data-frnew>＋ Add a friend</button></div>`;
+      <button class="btn acc" data-frnew>Add a friend</button></div>`;
     if (ME.role === 'trainer') h += coachCardHtml(); // everyone else has the Coach tab
     if (out.length) h += `<div class="card" id="frSent"><h3>Sent</h3>${out.map(({ r, p }) => `<div class="edrow frow">${frAv(p)}${frWho(p)}<button class="chip" data-frcancel="${r.id}">Cancel</button></div>`).join('')}<div class="muted" style="margin-top:8px">Waiting for them to accept.</div></div>`;
     h += `<div class="foot">Your username is <b>@${esc(ME.username)}</b>. Share it so friends can add you.</div>`;
@@ -65,7 +67,7 @@ function renderFriends() {
 
 /* ---------- leaderboard: me (from my own state) against friends' published summaries (app_public) ---------- */
 const LB = { sums: {}, metric: 'week', at: 0 };
-const LB_METRICS = [['week', 'This week', 'days trained this week'], ['month', 'This month', 'days trained this month'], ['streak', 'Streak', 'training days in a row'], ['prs', 'PRs', 'personal records this month']];
+const LB_METRICS = [['week', 'This week', 'days trained this week', 'One plate for each day trained', 'day'], ['month', 'This month', 'days trained this month', 'One plate for each day trained', 'day'], ['streak', 'Streaks', 'training days in a row', 'One plate for each day in a row', 'day'], ['prs', 'Records', 'personal records this month', 'One plate for each record this month', 'record']];
 const frAgo = t => { const s = (Date.now() - new Date(t).getTime()) / 1000; return s < 90 ? 'just now' : s < 3600 ? Math.round(s / 60) + 'm ago' : s < 86400 ? Math.round(s / 3600) + 'h ago' : Math.round(s / 86400) + 'd ago'; };
 /* a published summary goes stale (it was written on the day of the last sync), so read it against today's week and month */
 function lbStats(sm) {
@@ -84,24 +86,22 @@ async function loadBoard() {
 }
 function boardHtml() {
   const acc = friendList();
-  if (!acc.length) return `<div class="card" id="lb"><h3>Leaderboard</h3><div class="muted">Add a friend and you’ll both show up here, ranked by how much you’ve trained.</div><button class="btn acc" data-frnew>＋ Add a friend</button></div>`;
+  if (!acc.length) return `<div class="card" id="lb"><h3>Leaderboard</h3><div class="muted">Add a friend and you’ll both show up here, ranked by how much you’ve trained.</div><button class="btn acc" data-frnew>Add a friend</button></div>`;
   const m = LB_METRICS.find(x => x[0] === LB.metric) || LB_METRICS[0], k = m[0];
   const rows = [{ p: ME, st: lbStats(summaryOf(S, PROF)), me: true, has: true }, ...acc.map(p => ({ p, st: lbStats(LB.sums[p.id]), has: !!LB.sums[p.id] }))];
   rows.sort((a, b) => b.st[k] - a.st[k] || b.st.sets - a.st.sets || frName(a.p).localeCompare(frName(b.p)));
-  let rank = 0, prev = null;
   return `<div class="card" id="lb"><div class="lbhead"><span>Ranked by</span><select class="lbsel" id="lbSel" aria-label="Rank the leaderboard by">${LB_METRICS.map(([key, t]) => `<option value="${key}" ${key === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>${rows.map((x, i) => {
-      if (x.st[k] !== prev) { rank = i + 1; prev = x.st[k]; }
-      const sub = !x.has ? 'Nothing shared yet' : x.st.today ? '🔥 Trained today' : x.st.lastT ? 'Last trained ' + frAgo(x.st.lastT) : 'No workouts yet';
-      return `<div class="edrow frow lbrow${x.me ? ' me' : ''}"><i class="lbrank">${rank === 1 && x.st[k] > 0 ? '🥇' : rank}</i>${frAv(x.p)}<div class="edn"><b>${x.me ? 'You' : esc(frName(x.p))}</b><span>${sub}</span></div>
-        ${x.me ? '' : `<button class="chip" data-nudge="${esc(x.p.id)}" aria-label="${x.st.today ? 'Send hype' : 'Nudge'}">${x.st.today ? '🔥' : '👊'}</button>`}<b class="lbval">${x.st[k]}</b></div>`;
-    }).join('')}<div class="muted" style="margin-top:10px;font-size:12px">Ranked by ${m[2]}. Tap 👊 to nudge a friend, or 🔥 to cheer one who trained today.</div></div>` + challengesHtml();
+      const v = x.st[k], sub = !x.has ? 'Nothing shared yet' : x.st.today ? 'Trained today' : x.st.lastT ? 'Last trained ' + frAgo(x.st.lastT) : 'No workouts yet';
+      return `<div class="lbrow${x.me ? ' me' : ''}" style="--r:${i}"><div class="lbt">${frAv(x.p)}<div class="edn"><b>${x.me ? 'You' : esc(frName(x.p))}</b><span>${sub}</span></div><div class="lbn"><b class="lbval">${v}</b> ${m[4]}${v === 1 ? '' : 's'}</div>
+        ${x.me ? '' : `<button class="lbgo" data-nudge="${esc(x.p.id)}">${x.st.today ? 'Cheer' : 'Nudge'}</button>`}</div>${plateRow(v)}</div>`;
+    }).join('')}</div>` + challengesHtml();
 }
 
 /* ---------- notifications (app_notes): nudges and hype now, trainer updates later ---------- */
 const NT = { rows: [], max: 0 };
-const NOTE_TEXT = { photos: n => `📸 ${n} asked to see your progress photos. Answer under Your coach.`, nudge: n => `👊 ${n} nudged you. Time to train!`, hype: n => `🔥 ${n} sent you some hype`,
-  challenge: (n, x) => (x.data && x.data.off ? `🎯 ${n} ended your weekly challenge` : `🎯 ${n} set a weekly challenge with you: ${clType(x.data && x.data.type).t}`) };
-NOTE_TEXT.routine = n => `✏️ ${n} updated your plan`; NOTE_TEXT.trainer_ok = n => `🤝 ${n} is now your coach`;
+const NOTE_TEXT = { photos: n => `${n} asked to see your progress photos. Answer under Your coach.`, nudge: n => `${n} nudged you. Time to train!`, hype: n => `${n} sent you some hype`,
+  challenge: (n, x) => (x.data && x.data.off ? `${n} ended your weekly challenge` : `${n} set a weekly challenge with you: ${clType(x.data && x.data.type).t}`) };
+NOTE_TEXT.routine = n => `${n} updated your plan`; NOTE_TEXT.trainer_ok = n => `${n} is now your coach`;
 const noteOk = n => typeof n.kind === 'string' && Object.hasOwn(NOTE_TEXT, n.kind); // only the kinds this app sends: never the sender's own wording
 const noteText = n => (noteOk(n) ? NOTE_TEXT[n.kind](frName(FR.profs[n.from_id] || TR.profs[n.from_id] || CH.profs[n.from_id]), n) : 'Something new');
 async function loadNotes() {
@@ -126,7 +126,7 @@ async function sendNudge(fid) {
   if (Date.now() - (sent[fid] || 0) < 30 * 60000) return toast(`${frName(p)} already heard from you. Give it a bit.`);
   const { error } = await sb.from('app_notes').insert({ user_id: fid, from_id: uid(), kind: hype ? 'hype' : 'nudge', body: '', data: {}, read: false }).then(r => r, e => ({ error: e }));
   if (error) return toast('Couldn’t send that. Check your connection and try again.', 3500);
-  sent[fid] = Date.now(); cacheSet(k, sent); toast(hype ? `🔥 Sent ${frName(p)} some hype` : `👊 Nudged ${frName(p)}`); buzz(20);
+  sent[fid] = Date.now(); cacheSet(k, sent); toast(hype ? `Sent ${frName(p)} some hype` : `Nudged ${frName(p)}`); buzz(20);
 }
 
 function frAddSheet() {
@@ -176,7 +176,7 @@ async function frAnswer(rid, ok, doneMsg) {
   const { error } = await q.then(r => r, e => ({ error: e }));
   FR.busy = false;
   if (error) return toast('Couldn’t do that. Check your connection and try again.', 3500);
-  toast(ok ? `🤝 You and ${frName(p)} are now friends` : doneMsg || 'Done');
+  toast(ok ? `You and ${frName(p)} are now friends` : doneMsg || 'Done');
   await loadFriends();
 }
 function frViewSheet(rid) {
@@ -184,8 +184,8 @@ function frViewSheet(rid) {
   const since = row.created_at ? new Date(row.created_at).toLocaleDateString([], { month: 'short', year: 'numeric' }) : '';
   openSheet(`<div class="hello" style="margin:0 0 12px">${frAv(p)}<div><b>${esc(frName(p))}</b><span>@${esc(p.username)}${p.role === 'trainer' ? ' · Coach' : ''}</span></div></div>
     <div class="muted">${since ? 'Friends since ' + esc(since) + '.' : 'You’re friends.'}</div>
-    <button class="btn acc" data-chdm="${esc(p.id)}">💬 Message</button>
-    <button class="btn ghost" data-frrm="${row.id}" style="color:#ff453a">Remove friend</button>${SF.ready ? `<button class="btn ghost" data-sfperson="${esc(p.id)}">Block or report</button>` : ''}`);
+    <button class="btn acc" data-chdm="${esc(p.id)}">Message</button>
+    <button class="btn ghost" data-frrm="${row.id}" style="color:var(--bad)">Remove friend</button>${SF.ready ? `<button class="btn ghost" data-sfperson="${esc(p.id)}">Block or report</button>` : ''}`);
 }
 function frRemoveSheet(rid) {
   const row = FR.rows.find(r => String(r.id) === String(rid)), p = row && FR.profs[frOther(row)]; if (!p) return;
@@ -194,7 +194,7 @@ function frRemoveSheet(rid) {
 }
 document.addEventListener('click', e => {
   if (appOff()) return; const t = e.target.closest('[data-frnew],[data-fradd],[data-frok],[data-frno],[data-frcancel],[data-frview],[data-frrm],[data-frrmyes],[data-frseg],[data-lbm],[data-nudge],[data-ntclear]'); if (!t) return; const d = t.dataset;
-  if (d.frseg) { FR.seg = d.frseg; return renderFriends(); }
+  if (d.frseg) { FR.seg = d.frseg; freshBoard(); return renderFriends(); }
   if (d.lbm) { LB.metric = d.lbm; return renderFriends(); }
   if (d.nudge) return sendNudge(d.nudge);
   if (d.ntclear !== undefined) return clearNotes();
@@ -237,4 +237,4 @@ function stopFriends() {
   const b = $('frBadge'); if (b) b.hidden = true; const el = $('friends'); if (el) el.innerHTML = '';
 }
 
-document.addEventListener('change', e => { if (e.target.id !== 'lbSel' || appOff()) return; LB.metric = e.target.value; renderFriends(); });
+document.addEventListener('change', e => { if (e.target.id !== 'lbSel' || appOff()) return; LB.metric = e.target.value; freshBoard(); renderFriends(); });

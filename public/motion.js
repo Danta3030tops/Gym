@@ -5,7 +5,7 @@
   const nav = document.querySelector('nav');
   const pill = document.createElement('i'); pill.className = 'navpill'; nav.prepend(pill); nav.classList.add('pilled');
   window.movePill = function () {
-    const b = nav.querySelector('button.on'); if (!b) { pill.style.opacity = 0; return; }
+    const b = nav.querySelector('button.on'); if (!b || !b.offsetWidth) { pill.style.opacity = 0; return; }
     const nr = nav.getBoundingClientRect(), br = b.getBoundingClientRect();
     pill.style.opacity = 1; pill.style.width = br.width + 'px'; pill.style.transform = `translateX(${br.left - nr.left}px)`;
   };
