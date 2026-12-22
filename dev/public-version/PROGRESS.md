@@ -314,3 +314,10 @@ Pick up at milestone 2. Notes for it:
 - The routine lives in `app_routines` (so a trainer can edit it), not in the state blob. Local cache key: `gymp.routine.<uid>`.
 - Port by copying `app.js`, `extras.js`, `coach.js`, `motion.js` into `public/` and replacing the two-profile parts listed in PLAN.md. Leave partner-only features (partner mode, shared timer, couple chat) out until milestone 4 turns them into friends features.
 - `showHome()` in `auth.js` is a placeholder to replace.
+
+## 3D exercise figures (22 Dec 2026, v19)
+
+- All 152 movements plus 28 equipment versions, each checked by numbers (joints, balance, contact, clipping, skin stretch) and by eye, front and back, on the man and the woman. Used on the workout card, form guide (drag to turn), exercise lists, pacer, warm-up and muscle map.
+- Passed: smoke-public (now also checks the map and that every library exercise has a movement), smoke-safety, security, unit-plan; the app in the Safari engine and in Chrome on real graphics (about 3 to 7 ms a picture on an M1); the no-WebGL and lost-graphics fallbacks.
+- Not checked: a real phone. A phone that takes over 26 ms a picture gets coarser pictures by itself (`cost` in `body.js`).
+- To change a movement: edit `pack.js` in `figures3d/`, look at it with `check()` / `sheet()` in `t.html`, run `build.py`, bump `VERSION`. Way back to the look before v18: branch `spott-design-v17`.
