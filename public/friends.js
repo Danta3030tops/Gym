@@ -8,7 +8,8 @@ const frKey = () => 'gymp.friends.' + uid();
 const frOther = r => r.requester === uid() ? r.addressee : r.requester;
 const frName = p => p ? (p.display_name || p.username) : 'Someone';
 const frColor = p => /^#[0-9a-f]{6}$/i.test((p && p.color) || '') ? p.color : ACCENTS[0][0]; // never trust another person's colour string
-const frAv = p => { const u = avUrl(p); return `<div class="lv-av" style="--pc:${frColor(p)}">${esc(initials(frName(p)))}${u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div>`; }; // the initials stay underneath, so a picture that fails to load just disappears
+const frAv = p => { const u = avUrl(p); return `<div class="lv-av" style="--pc:${frColor(p)}">${esc(initials(frName(p)))}${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : ''}</div>`; }; // the initials stay underneath, so a picture that fails to load just disappears
+document.addEventListener('error', e => { const t = e.target; if (t && t.matches && t.matches('.lv-av img')) t.remove(); }, true); // picture gone or offline: show the initials
 const frWho = p => `<div class="edn"><b>${esc(frName(p))}</b><span>@${esc(p ? p.username : '')}${p && p.role === 'trainer' ? ' · Coach' : ''}</span></div>`;
 const frWith = st => FR.rows.filter(st).map(r => ({ r, p: FR.profs[frOther(r)] })).filter(x => x.p).sort((a, b) => frName(a.p).localeCompare(frName(b.p)));
 const frAccepted = () => frWith(r => r.status === 'accepted');
@@ -101,12 +102,13 @@ const NT = { rows: [], max: 0 };
 const NOTE_TEXT = { photos: n => `📸 ${n} asked to see your progress photos. Answer under Your coach.`, nudge: n => `👊 ${n} nudged you. Time to train!`, hype: n => `🔥 ${n} sent you some hype`,
   challenge: (n, x) => (x.data && x.data.off ? `🎯 ${n} ended your weekly challenge` : `🎯 ${n} set a weekly challenge with you: ${clType(x.data && x.data.type).t}`) };
 NOTE_TEXT.routine = n => `✏️ ${n} updated your plan`; NOTE_TEXT.trainer_ok = n => `🤝 ${n} is now your coach`;
-const noteText = n => (NOTE_TEXT[n.kind] ? NOTE_TEXT[n.kind](frName(FR.profs[n.from_id] || TR.profs[n.from_id] || CH.profs[n.from_id]), n) : n.body || 'Something new');
+const noteOk = n => typeof n.kind === 'string' && Object.hasOwn(NOTE_TEXT, n.kind); // only the kinds this app sends: never the sender's own wording
+const noteText = n => (noteOk(n) ? NOTE_TEXT[n.kind](frName(FR.profs[n.from_id] || TR.profs[n.from_id] || CH.profs[n.from_id]), n) : 'Something new');
 async function loadNotes() {
   if (appOff() || !sb || !navigator.onLine) return; const id = uid();
   const r = await sb.from('app_notes').select('*').eq('user_id', id).eq('read', false).order('created_at', { ascending: false }).limit(30).then(r => r, e => ({ error: e }));
   if (r.error || !session || uid() !== id) return;
-  const fresh = r.data.filter(n => n.id > NT.max); NT.rows = r.data; clAdopt(r.data);
+  r.data = r.data.filter(noteOk); const fresh = r.data.filter(n => n.id > NT.max); NT.rows = r.data; clAdopt(r.data);
   if (fresh.length) { NT.max = Math.max(...fresh.map(n => n.id)); cacheSet('gymp.noteMax.' + id, NT.max); toast(fresh.length === 1 ? noteText(fresh[0]) : `${fresh.length} new notifications`, 3500); buzz(20); }
   if (fresh.some(n => n.kind === 'routine')) sync(); // my coach changed my plan: fetch it now
   frPaint();
@@ -132,6 +134,12 @@ function frAddSheet() {
     <button class="btn acc" data-fradd>Send request</button>`);
   setTimeout(() => { const el = $('frUser'); if (el) el.focus(); }, 350);
 }
+/* look one person up by their exact username (profiles of people you have no link with can't be listed) */
+async function findUser(u) {
+  const r = await sb.rpc('app_find_user', { u }).then(r => r, e => ({ error: e }));
+  if (!r.error) return { data: (Array.isArray(r.data) ? r.data[0] : r.data) || null, error: null };
+  return sb.from('app_profiles').select(PROF_COLS()).eq('username', u).maybeSingle(); // supabase-public-update-4.sql hasn't been run yet
+}
 async function frAdd() {
   const el = $('frUser'), msg = $('frMsg'); if (!el || FR.busy) return;
   const u = el.value.trim().toLowerCase().replace(/^@/, ''), say = t => { if (msg.isConnected) msg.textContent = t; };
@@ -140,7 +148,7 @@ async function frAdd() {
   if (!sb || !navigator.onLine) return say('You’re offline. Try again when you’re connected.');
   FR.busy = true; say('Looking…');
   try {
-    const p = await sb.from('app_profiles').select(PROF_COLS()).eq('username', u).maybeSingle(); if (p.error) throw p.error;
+    const p = await findUser(u); if (p.error) throw p.error;
     if (!p.data) say(`No one here is called @${u}.`);
     else {
       await loadFriends(); if (FR.err) throw new Error('offline'); // fresh list, so a request is never sent twice

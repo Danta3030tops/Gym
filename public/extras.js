@@ -329,8 +329,8 @@ function summaryOf(st, prof) {
 /* friends: milestone 4 (partner summary, live card, scoreboard) */
 async function publishSummary(prof, uid, cl, st) {
   try {
-    const sm = summaryOf(st, prof);
-    if (((st || {}).settings || {}).shareLive === false) { delete sm.lastSet; delete sm.lastPR; }
+    const all = summaryOf(st, prof), sm = {}; // only the numbers the leaderboard, challenges and coach view use: not which exercise, weight or day
+    for (const k of ['weekDays', 'weekSets', 'weekPRs', 'monthDays', 'prsMonth', 'dayStreak', 'weekStreak', 'todaySets', 'lastT', 'lw', 'at', 'wk', 'mk', 'td']) sm[k] = all[k];
     const { error } = await cl.from('app_public').upsert({ user_id: uid, data: sm, updated_at: new Date().toISOString() });
     if (error) throw error;
     localStorage.removeItem('gymp.pubMissing');

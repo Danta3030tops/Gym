@@ -37,7 +37,7 @@ const isTrainingDay = d => DAYS.some(x => x.wd === wdOf(d));
 const dayDate = (wk, di) => addDays(parseDk(wk), ((DAYS[di] || {}).wd || di + 1) - 1);
 let curWeek = weekKeyOf(new Date()), cur = 0;
 let tab = 'workout';
-const fmtSet = (timed, s) => timed ? (s.r >= 120 ? Math.round(s.r / 60) + ' min' : s.r + 's') + (s.w ? ' @' + s.w : '') : `${s.w || 'BW'}×${s.r}` + (s.r2 != null ? ` + ${s.w2 || 'BW'}×${s.r2}` : '');
+const fmtSet = (timed, s) => esc(timed ? (s.r >= 120 ? Math.round(s.r / 60) + ' min' : s.r + 's') + (s.w ? ' @' + s.w : '') : `${s.w || 'BW'}×${s.r}` + (s.r2 != null ? ` + ${s.w2 || 'BW'}×${s.r2}` : ''));
 /* supersets: "Bicep Curls + Tricep Pushdowns" → two halves, each with its own weight and reps */
 const ssParts = n => { const a = String(n || '').split(' + '); return a.length === 2 ? a.map(x => x.trim()) : null; };
 const SS_GUESS = [[/pushdown/i, 'pushdown'], [/skull/i, 'skull'], [/overhead.*ext|tricep ext/i, 'ohext'], [/kickback/i, 'cablekick'], [/curl/i, 'curl'], [/dip/i, 'dip'], [/overhead (db )?press|standing.*press/i, 'ohp'], [/shoulder press|db press/i, 'seatedpress'], [/frog pump|bridge/i, 'bridge'], [/lateral raise/i, 'latraise'], [/row/i, 'row']];
@@ -556,7 +556,7 @@ async function renderBody() {
   h += `<div class="card"><h3>Weight trend</h3>
     <div class="stats"><div class="stat"><b>${last ? last.y : '—'}</b><span>Current ${unit()}</span></div><div class="stat"><b>${sg(dlt(last, ago30))}</b><span>30 days</span></div><div class="stat"><b>${sg(dlt(last, first))}</b><span>Since start</span></div></div>
     ${pts.length ? lineChart(pts, { title: `Bodyweight (${unit()})` }) : '<div class="muted">Log your weight a few times a week (same time, ideally in the morning) to see a trend.</div>'}
-    ${list.length ? `<div style="margin-top:8px">${list.slice().reverse().slice(0, 12).map(d => { const b = S.body[d]; return `<div class="hrow"><span>${fmtD(parseDk(d), { weekday: 'short', month: 'short', day: 'numeric', year: '2-digit' })}</span><b>${b.w} ${unit()}${b.waist ? ` · W ${b.waist}"` : ''}${b.hips ? ` · H ${b.hips}"` : ''}${b.bf ? ` · ${b.bf}%` : ''}</b><button class="x" data-bdel="${d}">✕</button></div>${b.note ? `<div class="muted" style="font-size:12px;margin:-4px 0 6px 2px">${esc(b.note)}</div>` : ''}`; }).join('')}${list.length > 12 ? `<div class="muted" style="font-size:12px;padding-top:6px">+ ${list.length - 12} older entries (all included in export)</div>` : ''}</div>` : ''}
+    ${list.length ? `<div style="margin-top:8px">${list.slice().reverse().slice(0, 12).map(d => { const b = S.body[d]; return `<div class="hrow"><span>${fmtD(parseDk(d), { weekday: 'short', month: 'short', day: 'numeric', year: '2-digit' })}</span><b>${esc(b.w)} ${unit()}${b.waist ? ` · W ${esc(b.waist)}"` : ''}${b.hips ? ` · H ${esc(b.hips)}"` : ''}${b.bf ? ` · ${esc(b.bf)}%` : ''}</b><button class="x" data-bdel="${esc(d)}">✕</button></div>${b.note ? `<div class="muted" style="font-size:12px;margin:-4px 0 6px 2px">${esc(b.note)}</div>` : ''}`; }).join('')}${list.length > 12 ? `<div class="muted" style="font-size:12px;padding-top:6px">+ ${list.length - 12} older entries (all included in export)</div>` : ''}</div>` : ''}
   </div>`;
   h += measureCard();
   // photos
@@ -678,7 +678,7 @@ const csvCell = v => { v = String(v ?? ''); if (/^[=+\-@\t\r]/.test(v) && isNaN(
 const csv = rows => rows.map(r => r.map(csvCell).join(',')).join('\n');
 const stamp = () => dk(new Date());
 let JSZipP = null;
-const loadJSZip = () => JSZipP = JSZipP || new Promise((res, rej) => { if (window.JSZip) return res(window.JSZip); const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; s.onload = () => res(window.JSZip); s.onerror = () => { JSZipP = null; rej(); }; document.head.appendChild(s); });
+const loadJSZip = () => JSZipP = JSZipP || new Promise((res, rej) => { if (window.JSZip) return res(window.JSZip); const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; s.integrity = 'sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG'; s.crossOrigin = 'anonymous'; s.onload = () => res(window.JSZip); s.onerror = () => { JSZipP = null; rej(); }; document.head.appendChild(s); });
 async function doExport(kind) {
   if (kind === 'json') { download(`spott-${ME.username}-backup-${stamp()}.json`, new Blob([JSON.stringify({ exported: new Date().toISOString(), app: 'gym-routine', username: ME.username, ...S }, null, 1)], { type: 'application/json' })); }
   if (kind === 'sets') {
@@ -713,7 +713,7 @@ $('importInput').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     const d = JSON.parse(await f.text()); if (!d || !(d.v === 2 || d.v === 3) || !d.logs) throw 0;
-    S = merge(S, d); save(); renderAll(); toast('✅ Backup imported and merged');
+    S = merge(S, cleanBackup(d)); save(); renderAll(); toast('✅ Backup imported and merged');
   } catch (err) { toast('That file isn\'t a Spott backup'); }
 });
 
@@ -866,7 +866,7 @@ document.addEventListener('click', async e => {
     case 'instBtn': if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; renderMore(); } break;
     case 'syncNow': sync(); break;
     case 'wipe': openSheet(`<h3>Clear this phone?</h3><div class="sub">Removes your workouts, body logs and photos from this phone and signs you out. ${lastSync ? 'Your cloud copy is kept and comes back when you sign in again.' : '<b>You haven\'t synced yet, so anything logged here could be lost.</b> Export a backup first.'}</div><button class="btn acc" id="wipeYes">Yes, clear it</button>`); break;
-    case 'wipeYes': localStorage.removeItem(stateKey(uid())); localStorage.removeItem(LWS()); localStorage.removeItem('gymp.routine.' + uid()); await idbClearProfile(); if (sb) await sb.auth.signOut().catch(() => { }); location.reload(); break;
+    case 'wipeYes': { const id = uid(); stopApp(); await idbClearProfile(); if (sb) await sb.auth.signOut().catch(() => { }); forgetAccount(id); location.reload(); break; }
   }
 });
 document.addEventListener('change', e => {

@@ -57,7 +57,7 @@ async function fsOnline() {
   if (!FS.online || FS.online.q !== q) return;
   const items = (!r.error && r.data && Array.isArray(r.data.items)) ? r.data.items.filter(x => x && x.n).slice(0, 20) : null;
   if (!items) { const off = r.error && /404|not found|Failed to send|FunctionsHttpError|FunctionsFetchError/i.test(String(r.error.name || '') + String(r.error.message || '') + String(r.error.context && r.error.context.status || ''));
-    FS.online.html = `<div class="muted fsnote">${off ? 'Online search isn’t switched on yet.' : 'Couldn’t search online. Try again in a moment.'}</div>`; return fsResults(); }
+    FS.online.html = `<div class="muted fsnote">${r.error && r.error.context && r.error.context.status === 429 ? 'That’s a lot of searches. Try again in a few minutes.' : off ? 'Online search isn’t switched on yet.' : 'Couldn’t search online. Try again in a moment.'}</div>`; return fsResults(); }
   FS.online.items = items.map(x => ({ n: String(x.n).slice(0, 80) + (x.b ? ' · ' + String(x.b).slice(0, 30) : ''), k: +x.cal || 0, p: +x.p || 0, c: +x.c || 0, f: +x.f || 0, por: +x.sg > 0 ? [['1 serving', +x.sg]] : [] }));
   FS.online.html = (items.length ? `<div class="fshd">Packaged foods</div>` + FS.online.items.map((it, j) => `<button class="fsr" data-fsr="o:${j}"><b>${esc(it.n)}</b><span>${fsKcalLine(it)}</span></button>`).join('') : '<div class="muted fsnote">Nothing found online either.</div>')
     + '<div class="muted fsnote">Packaged foods include data from Open Food Facts (openfoodfacts.org).</div>';

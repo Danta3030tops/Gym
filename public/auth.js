@@ -42,7 +42,7 @@ function showAuth(mode, note) {
 }
 function auErr(text, ok) { const e = $('auErr'); if (e) { e.textContent = text || ''; e.classList.toggle('ok', !!ok); } }
 function auBusy(on, label) { AU.busy = on; const b = $('auGo'); if (b) { b.disabled = on; if (label) b.textContent = label; } }
-const authMsg = m => /invalid login/i.test(m) ? 'Wrong email or password.'
+const authMsg = m => /^too many tries/i.test(m) ? m : /invalid login/i.test(m) ? 'Wrong email or password.'
   : /already registered|already exists/i.test(m) ? 'That email already has an account. Sign in instead.'
   : /not confirmed/i.test(m) ? 'Confirm your email first: tap the link we sent you, then sign in.'
   : /database error|duplicate|unique/i.test(m) ? 'That username was just taken. Pick another.'
@@ -110,6 +110,7 @@ async function submitAuth() {
       auBusy(true, 'Saving…');
       const { error } = await sb.auth.updateUser({ password: pass });
       if (error) { auBusy(false, 'Save password'); return auErr(authMsg(error.message)); }
+      await sb.auth.signOut({ scope: 'others' }).catch(() => { }); // whoever had the old password is signed out everywhere else
       toast('✅ Password changed'); await enter();
     }
   } catch (e) { auBusy(false); showAuth(AU.mode, { text: authMsg(String(e && e.message || e)) }); }
@@ -140,7 +141,7 @@ async function enter() {
 /* hand over to the app (public/app.js) */
 function showHome() { $('onb').classList.remove('show'); $('auth').classList.remove('show'); startApp(); }
 document.addEventListener('click', async e => {
-  if (e.target.closest('#signOut')) { stopApp(); await sb.auth.signOut().catch(() => { }); session = null; ME = null; ROUTINE = null; MEALS = null; S = blankState(); showAuth('in'); }
+  if (e.target.closest('#signOut')) { forgetPeople(uid()); stopApp(); await sb.auth.signOut().catch(() => { }); session = null; ME = null; ROUTINE = null; MEALS = null; S = blankState(); showAuth('in'); }
 });
 
 (async function initAuth() {

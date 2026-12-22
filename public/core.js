@@ -38,6 +38,10 @@ const blankState = () => ({ v: 3, settings: { unit: 'lb', swaps: {}, targets: {}
 const stateKey = uid => 'gymp.v1.' + uid;
 function loadLocal(uid) { try { const d = JSON.parse(localStorage.getItem(stateKey(uid)) || 'null'); return d ? { ...blankState(), ...d, settings: { ...blankState().settings, ...(d.settings || {}) } } : blankState(); } catch (e) { return blankState(); } }
 function saveLocal(uid, st) { st.updated = Date.now(); try { localStorage.setItem(stateKey(uid), JSON.stringify(st)); } catch (e) { toast('Phone storage is full'); } }
+/* what this phone keeps about OTHER people (chats, friends, coach, clients): goes when you sign out. Your own workouts stay, in case they haven't synced. */
+function forgetPeople(id) { if (id) for (const k of ['chats', 'friends', 'trainers', 'board', 'nudged']) localStorage.removeItem(`gymp.${k}.${id}`); }
+/* everything this app keeps for one account */
+function forgetAccount(id) { if (id) for (const k of Object.keys(localStorage)) if (k.startsWith('gymp.') && k.includes(id)) localStorage.removeItem(k); }
 const initials = n => { const p = String(n || '?').trim().split(/\s+/); return ((p[0] || '?')[0] + (p[1] ? p[1][0] : (p[0] || '')[1] || '')).toUpperCase(); };
 
 /* ---------- never trust data other people can write ----------
@@ -54,6 +58,22 @@ function cleanRoutine(r) {
       if (sl.time) o.time = Math.min(7200, safeN(sl.time)); else delete o.time;
       return o;
     }) }));
+}
+
+/* data from outside this phone's own typing (the other person's shared numbers, an imported file): no markup characters and no
+   odd keys, so it can't become code on whichever screen it ends up on. Text is still esc()'d where it is shown. */
+function scrub(v, depth = 0) {
+  if (typeof v === 'string') return v.replace(/</g, '‹').replace(/>/g, '›').replace(/"/g, '”');
+  if (!v || typeof v !== 'object') return v;
+  if (depth > 12) return null;
+  if (Array.isArray(v)) return v.map(x => scrub(x, depth + 1));
+  const o = {}; for (const k of Object.keys(v)) if (!/^(__proto__|constructor|prototype)$/.test(k)) o[scrub(k)] = scrub(v[k], depth + 1);
+  return o;
+}
+function cleanBackup(d) {
+  d = scrub(d); const day = /^\d{4}-\d{2}-\d{2}$/, obj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+  const keep = (o, re) => Object.fromEntries(Object.entries(obj(o) ? o : {}).filter(([k, v]) => re.test(k) && obj(v)));
+  return { ...d, logs: keep(d.logs, day), body: keep(d.body, day), fuel: keep(d.fuel, day), photos: keep(d.photos, /^\d{4}-\d{2}$/), settings: obj(d.settings) ? d.settings : {} };
 }
 
 /* the meal plan rides in the routine row as a trailing { meals } element, so a coach can edit it like the workout plan (see meals.js) */

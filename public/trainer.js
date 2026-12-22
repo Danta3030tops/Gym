@@ -47,12 +47,12 @@ function coachCardHtml() {
   if (!c) return `<div class="card" id="trCard"><h3>Your coach</h3><div class="muted">Working with a trainer? Add them and they can follow your training, edit your plan and message you.</div><button class="btn" data-tradd>＋ Add your coach</button></div>`;
   return `<div class="card" id="trCard"><h3>Your coach</h3><div class="edrow frow">${frAv(c.p)}${frWho(c.p)}${c.r.status === 'accepted'
     ? `<button class="chip acc" data-chdm="${esc(c.p.id)}">💬</button><button class="chip" data-trrm="${c.r.id}">Remove</button>` : `<button class="chip" data-trcancel="${c.r.id}">Cancel</button>`}</div>
-    <div class="muted" style="margin-top:8px">${c.r.status === 'accepted' ? 'Your coach can see your workouts and edit your plan. Removing them ends that straight away.' : 'Waiting for them to accept.'}</div>
+    <div class="muted" style="margin-top:8px">${c.r.status === 'accepted' ? 'Your coach can see your workouts, workout plan and meal plan, and can edit both plans. Your weight, measurements and food log stay private. Removing them ends that straight away.' : 'Waiting for them to accept.'}</div>
     ${c.r.status !== 'accepted' ? '' : c.r.photos === 'asked' ? `<div class="nud" id="trPhAsk">📸 <b>${esc(frName(c.p).split(' ')[0])}</b> asked to see your progress photos. You can change this at any time.<div class="row" style="margin-top:8px"><button class="chip acc" data-trphotos="yes">Allow</button><button class="chip" data-trphotos="no">Not now</button></div></div>`
       : c.r.photos === 'yes' ? `<div class="hrow" id="trPhOn" style="margin-top:6px"><span>📸 Your coach can see your progress photos</span><button class="chip" data-trphotos="no">Stop sharing</button></div>` : ''}</div>`;
 }
 function trAddSheet() {
-  openSheet(`<h3>Add your coach</h3><div class="sub">Type your trainer’s username. Once they accept, they can see your training and edit your plan.</div>
+  openSheet(`<h3>Add your coach</h3><div class="sub">Type your trainer’s username. Once they accept, they can see your workouts and edit your workout and meal plans. Your weight, measurements and food log stay private.</div>
     <label class="fld">Coach’s username<input id="trUser" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="21" placeholder="coach_username" enterkeyhint="send"></label>
     <div class="muted" id="trMsg" style="min-height:18px;margin:8px 0"></div><button class="btn acc" data-trsend>Send request</button>`);
   setTimeout(() => { const el = $('trUser'); if (el) el.focus(); }, 350);
@@ -66,7 +66,7 @@ async function trAdd() {
   if (trCoach()) return say('You already have a coach. Remove them first to add another.');
   TR.busy = true; say('Looking…');
   try {
-    const p = await sb.from('app_profiles').select(PROF_COLS()).eq('username', u).maybeSingle(); if (p.error) throw p.error;
+    const p = await findUser(u); if (p.error) throw p.error;
     if (!p.data) say(`No one here is called @${u}.`);
     else if (p.data.role !== 'trainer') say(`@${u} isn’t signed up as a coach.`);
     else {
@@ -120,21 +120,27 @@ async function trLoadSums() {
   if (r.error || !session || uid() !== id) return;
   r.data.forEach(x => { LB.sums[x.user_id] = x.data || {}; }); if (!appOff() && tab === 'clients') renderClients();
 }
+/* a client's workouts, plus the list of progress photos while they allow it: the server leaves everything else out */
+async function trClientState(cid) {
+  const r = await sb.rpc('app_client_state', { c: cid }).then(r => r, e => ({ error: e })); if (!r.error) return r;
+  const o = await sb.from('app_state').select('data').eq('user_id', cid).maybeSingle(); // supabase-public-update-4.sql hasn't been run yet
+  const d = o.data && o.data.data; return { data: d ? { logs: d.logs, photos: d.photos } : null, error: o.error };
+}
 async function trOpenClient(cid) {
   if (!trIsClient(cid)) return; TR.view = cid; TR.vr = { routine: null, st: null, loaded: false, err: false }; renderClients(); window.scrollTo(0, 0);
   if (!sb || !navigator.onLine) { TR.vr.err = true; return renderClients(); }
-  const [rt, st, pb] = await Promise.all([sb.from('app_routines').select('*').eq('user_id', cid).maybeSingle(), sb.from('app_state').select('data').eq('user_id', cid).maybeSingle(), sb.from('app_public').select('*').eq('user_id', cid).maybeSingle()].map(q => q.then(r => r, e => ({ error: e }))));
+  const [rt, st, pb] = await Promise.all([sb.from('app_routines').select('*').eq('user_id', cid).maybeSingle(), trClientState(cid), sb.from('app_public').select('*').eq('user_id', cid).maybeSingle()].map(q => q.then(r => r, e => ({ error: e }))));
   if (TR.view !== cid || appOff()) return;
-  if (rt.error) TR.vr.err = true; else Object.assign(TR.vr, { routine: cleanRoutine(rt.data && rt.data.routine) || [], meals: mealsOf(rt.data && rt.data.routine), at: (rt.data && rt.data.updated_at) || null, st: (st.data && st.data.data) || null, loaded: true });
+  if (rt.error) TR.vr.err = true; else Object.assign(TR.vr, { routine: cleanRoutine(rt.data && rt.data.routine) || [], meals: mealsOf(rt.data && rt.data.routine), at: (rt.data && rt.data.updated_at) || null, st: st.data || null, loaded: true });
   if (pb.data) LB.sums[cid] = pb.data.data || {};
   renderClients();
 }
-/* the client's last few sessions, from their state (a coach may read app_state for their clients) */
+/* the client's last few sessions, from the workouts app_client_state returns (written by the client's phone, so every level is checked) */
 function trSessions(st, routine) {
-  const out = [];
-  for (const wk in (st && st.logs) || {}) for (const di in st.logs[wk]) {
-    let sets = 0, last = 0; for (const id in st.logs[wk][di]) for (const s of st.logs[wk][di][id].sets || []) if (s && +s.t > 0 && +s.t < 8.64e15) { sets++; last = Math.max(last, +s.t); }
-    if (sets) out.push({ t: last, sets, title: (routine[di] && routine[di].title) || 'Workout' });
+  const out = [], ob = o => (o && typeof o === 'object' ? o : {}), logs = ob(ob(st).logs);
+  for (const wk in logs) for (const di in ob(logs[wk])) {
+    let sets = 0, last = 0; const day = ob(logs[wk][di]); for (const id in day) for (const s of Array.isArray(ob(day[id]).sets) ? day[id].sets : []) if (s && +s.t > 0 && +s.t < 8.64e15) { sets++; last = Math.max(last, +s.t); }
+    if (sets) out.push({ t: last, sets, title: (Object.hasOwn(routine, di) && routine[di].title) || 'Workout' });
   }
   return out.sort((a, b) => b.t - a.t).slice(0, 6);
 }
