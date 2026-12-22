@@ -62,6 +62,11 @@ Status values: `todo`, `in progress`, `done`.
 
 (newest first)
 
+### 22 Dec 2026 — new look (v18), live as a test
+
+Warm ink on cream, flat cards, no glass or glow; dark mode is the same palette turned over. New files `look.css` and `look.js`; every tab now fills one shared orange header through `hero()` instead of drawing its own title row. The workout screen shows one exercise at a time (swipe, Next, or "All exercises"), and the exercise count, warm-up, streaks and "finish early" moved to that sheet. Ticking a set sends a plate up to the bar in the header; finishing the day shows a full-screen moment built from the wordmark. No data or database changes: the saved "Orange" is still `#ff9f0a` and is drawn as `#ff6a00`.
+To go back: branch `spott-design-v17` (commit 48c3501) has the look before this. Copy its `public/` over, then bump `VERSION` in `public/sw.js`.
+
 ### 22 Dec 2026 — accounts, safety, coach approval, new logo (gymp-v17)
 
 - **Database:** updates 4 and 5 have both been run in Gym Public. Update 5 adds `app_admins`, `app_blocks`, `app_reports`, `app_coaches`, `app_places`, a word filter (slurs are starred everywhere, swearing only in names), and `app_delete_me()` (needs a sign-in less than 10 minutes old, and the person's files deleted first).
@@ -75,7 +80,7 @@ Status values: `todo`, `in progress`, `done`.
 ### 21 Dec 2026 — security review of both apps (gymp-v16, gym-v23)
 
 - **Database (owner runs it):** `supabase-public-update-4.sql` (includes update 2, which was never run). New functions the app calls: `app_find_user(u)` (add a friend or coach by exact username) and `app_client_state(c)` (what a coach may read: workouts, plus the photo list while allowed). The app falls back to the old queries until it has been run. `app_limits` counts sign-in tries and food searches.
-- **Edge functions (owner redeploys):** `login` (usernames only, tries limited) and `food-search` (signed-in people only, limited). Delete the spare copy `smooth-endpoint`.
+- **Edge functions (owner redeploys):** `login` (usernames only, tries limited) and `food-search` (signed-in people only, limited).
 - Tests: `dev/tests/security.py` is new. `smoke-public.py` now fails on any Content-Security-Policy message, and no longer assumes which weekday it runs on.
 - Versions 13 to 15 in one line each: 13 save a meal-plan meal as my meal; 14 theme color in Settings, crop a profile photo; 15 generator 3 (each day keeps to its own muscles, split styles).
 
