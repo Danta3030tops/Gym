@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#fff;font:12px system-ui}#g{display:flex;flex-wrap:wrap}canvas{margin:3px}</style><div id=g></div><script src="person3d.js"></script><script src="kits.js"></script><script src="moves.js"></script><script src="form.js"></script><script src="meas.js"></script><script src="cal.js"></script><script src="pack.js"></script><script src="variants.js"></script><script src="check.js"></script><script src="dbg.js"></script><script>
+const LOOK={skin:'#8a5a3c',acc:'#ff6a00',cloth:'#1d1a18',top:'#1d1a18',cloth2:'#4a433e',shoe:'#f4efe9',sole:'#fbf8f4',hair:'#0f0c0b',frame:'#1d1a18',pad:'#2f2a27',print:'#f8f1e8'},BG='#efe6dc';
+const off=document.createElement('canvas');let R;const SS=2;
+let P3;const ready=(async()=>{P3=R=new Stage(off,{keep:1,shadow:2048});for(const k of 'ab'){const [h,b]=await Promise.all([fetch('person-'+k+'.json').then(r=>r.json()),fetch('person-'+k+'.bin').then(r=>r.arrayBuffer())]);R.person(k,h,b)}})();
+function draw(o,w,h,bg){R.render({look:LOOK,...o},w*SS,h*SS);const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle=bg||BG;x.fillRect(0,0,w,h);x.imageSmoothingQuality='high';x.drawImage(off,0,0,w,h);return c}
+function stand(who,az,w,h,cam,act,shades){g.append(draw({who,shades,pose:STAND,act,cam:{az,el:4,zoom:112,at:[0,50,0],...cam}},w,h))}
+function shot(mv,s,w,h,who,cam){const M=MOVES[mv],f=frameOf(M,s,R.people[who||'a'].rig);g.append(draw({who:who||'a',...f,gear:M.gear,cam:{...M.cam,...cam},focus:M.focus},w,h))}
+</script>
