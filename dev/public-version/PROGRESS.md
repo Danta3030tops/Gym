@@ -315,6 +315,20 @@ Pick up at milestone 2. Notes for it:
 - Port by copying `app.js`, `extras.js`, `coach.js`, `motion.js` into `public/` and replacing the two-profile parts listed in PLAN.md. Leave partner-only features (partner mode, shared timer, couple chat) out until milestone 4 turns them into friends features.
 - `showHome()` in `auth.js` is a placeholder to replace.
 
+## Preregister codes and referrals (22 Dec 2026, in v22, not switched on)
+
+- Built and tested on this computer only. The owner's steps to switch it on are in `PREREGISTER.md`. Until `supabase-public-update-6.sql` is run, the app shows nothing new; until `site` is set, the page says "Opening soon".
+- Parts: `supabase-public-update-6.sql` (all the rules), `edge-preregister/` (checks people, sends the emails), `public/preregister/` (the pages), `public/prereg.js` (code box and the owner's list), `build-site.py --preregister` (a site with only those pages).
+- The pictures on the pages are the app's 3D people; the bar carries one, two or three plates a side for the three discount steps.
+- Found while testing: the page's own function was called `turnstile`, the name Cloudflare's script needs, so the person check never loaded. A stand-in had hidden it. Try the real script (its published test key works on localhost) after changing that part.
+- `db-prereg-race.py` (several people at the same moment) passes on Postgres 17.9, all 12 checks. Not tried yet: real emails and a real phone.
+
+## Deep hip folds (22 Dec 2026, v22)
+
+- The owner saw a hole in the man's shorts from behind in the inchworm. It was his lower belly: the hips folded 144° with straight legs, so the front of the hips came out between the thighs. The checks had never compared the trunk with the thighs. The rower, deadlift and Pendlay row had it too, and about ten more a little.
+- The inchworm now folds about 110° at the hips and the back rounds for the rest. In every deep fold the lower belly presses up against the thighs (`fold` in `person3d.js`, `foldw` in the shader), and the man's inner thighs fill the space under the crotch (`foldfit` in `lite.py`). `hipPoke` in `check.js` measures it.
+- The hem of the shorts keeps its own colour when the thighs light up, so lit shorts don't read as bare skin.
+
 ## Limbs, contact and tips (22 Dec 2026, v21; couple app v24)
 
 - The owner saw thighs and shins rolling on their own in v20 (leg extension, lying leg curl). The v20 check had only looked at the upper arms. The knee is now a true hinge in `person3d.js`, and every limb is measured in every frame.
