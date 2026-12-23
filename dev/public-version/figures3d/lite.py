@@ -52,15 +52,6 @@ def thin(P,T,keep):
         alive[d]=False; Q[k]+=Q[d]; ver[k]+=1; left-=1
         for x in {x for i in vt[k] for x in tri[i]}-{k}: push(k,x)
     return np.array([t for t in tri if t])
-def legfit(H,P,pos,I,s):
-    """the legs of the shorts sit close to the thigh, so the hem never gapes when the hip bends, and the shadow under it stays soft"""
-    y=P[:,1]; hem=H['hem']; skin=I[:,3]==0; ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); pos,I=pos.copy(),I.copy()
-    if s=='a':
-        K=P[skin&(y<hem+16)&(y>hem-8)&(np.abs(P[:,2])<14)]; ix=np.nonzero((I[:,3]==2)&(I[:,4]==0)&(y<hem+9))[0]; V=P[ix].copy()
-        for j in range(0,len(ix),800):
-            q=V[j:j+800]; D=((q[:,None]-K[None])**2).sum(-1); w=np.exp(-(D-D.min(1,keepdims=True))/.5); w/=w.sum(1,keepdims=True); c=w@K; d=q-c; l=np.linalg.norm(d,axis=1)+1e-6; f=np.minimum(1,(.34+.30*ss(hem+2,hem+9,q[:,1]))/l); f=f+(1-f)*ss(hem+4,hem+9,q[:,1]); V[j:j+800]=c+d*f[:,None]
-        pos[ix,:3]=np.round(V*256)
-    low=skin&(y<hem+5)&(y>hem-10); I[low,0]=np.maximum(I[low,0],(150+70*ss(hem-.5,hem-6,y[low])).astype(np.uint8)); return pos,I
 def foldfit(H,P,C,s):
     """hips folded all the way: the man's inner thighs fill the space under the crotch, where two real thighs touch (the hip correction, so standing is unchanged)"""
     C=C.copy()
@@ -69,6 +60,16 @@ def foldfit(H,P,C,s):
         w=ss(.2,2.2,y)*(1-ss(5.5,8,y))*ss(-4.5,-2,x)*(1-ss(5.5,8,x))*(1-ss(1.5,5,z))*ss(-.1,.3,z+.12*(6-y)); ix=np.nonzero((w>.02)&((C[:,3]==0)|(C[:,3]==2)))[0]
         C[ix,2]=np.round(C[ix,2]-np.sign(P[ix,2])*FILL*w[ix]*2048); C[ix,3]=2
     return C
+def scraps(H,P,t):
+    """the vest is cut by the shader: patches of it that the cut leaves on their own (in the armpit) go"""
+    (x0,nf,nb_,bt),(sf,st,ah,sl)=H['top']; y,z=P[:,1],np.abs(P[:,2]); top=y>H['waist']+.5; vis=top&(st+np.maximum(0,x0-ah-y)*sl-z>=0); k=vis[t].any(1)&top[t].all(1); par=np.arange(len(P))
+    def f(a):
+        while par[a]!=a: par[a]=par[par[a]]; a=par[a]
+        return a
+    for tr in t[k]:
+        v=[x for x in tr if vis[x]]
+        for b in v[1:]: par[f(b)]=f(v[0])
+    root=np.array([f(tr[vis[tr]][0]) for tr in t[k]]); r,c=np.unique(root,return_counts=True); small=set(r[c<c.max()*.05]); drop=np.zeros(len(t),bool); drop[np.nonzero(k)[0][[x in small for x in root]]]=True; print('vest patches',sorted(c)[::-1][:6],'dropped',drop.sum()); return t[~drop]
 FILL=.7
 def run(s):
     H=json.load(open(f'person-{s}.json')); b=open(f'person-{s}.bin','rb').read(); n,q=H['n'],H['q']; raw=np.frombuffer(b,np.uint8,n*8).reshape(n,8); pos=np.frombuffer(b,'<i2',n*4).reshape(n,4); B=np.frombuffer(b,np.uint8,n*4,n*8).reshape(n,4); W=np.frombuffer(b,np.uint8,n*4,n*12).reshape(n,4); I=np.frombuffer(b,np.uint8,n*8,n*16).reshape(n,8); C=np.frombuffer(b,'<i2',n*4,n*24).reshape(n,4); Q=np.frombuffer(b,'<u4',q*4,n*32).reshape(q,4).astype(int); P=pos[:,:3]/256.
@@ -81,11 +82,12 @@ def run(s):
             t=uncc(qs)
             if len(t)<len(qs)*.3: t=np.concatenate([qs[:,[0,1,2]],qs[:,[0,2,3]]])
             if mat==0: # skin the kit always covers
-                y,z=P[:,1],np.abs(P[:,2]); hid=(y<4.2)|((z<12.6)&(y>H['hem']+5.6)&(y<H['waist']-2.1))|((z<top1[1]-3.1)&(y>top0[0]*0+top0[3]+2.6)&(y<top0[0]+top0[1]-2.6)); t=t[~hid[t].all(1)]
+                y,z=P[:,1],np.abs(P[:,2]); hid=(y<4.2)|((z<12.6)&(y>H['leg']+2.2)&(y<H['waist']-2.1))|((z<top1[1]-3.1)&(y>top0[0]*0+top0[3]+2.6)&(y<top0[0]+top0[1]-2.6)); t=t[~hid[t].all(1)]
+            if mat==2: t=scraps(H,P,t)
         else:
             u,inv=np.unique(np.concatenate([qs[:,[0,1,2]],qs[:,[0,2,3]]]),return_inverse=True); t0=inv.reshape(-1,3); t=u[thin(P[u],t0,{'mask':.34,'shadesW':.30}.get(name,.38))]
         T.append(t); parts.append([name,len(t)*3]); print(s,name,mat,len(qs)*2,'->',len(t))
-    pos,I=legfit(H,P,pos,I,s); C=foldfit(H,P,C,s)
+    C=foldfit(H,P,C,s)
     T=np.concatenate(T); u,inv=np.unique(T,return_inverse=True); T=inv.reshape(-1,3); assert len(u)<65536
     H.update(n=int(len(u)),t=int(len(T)),parts=parts); H.pop('q')
     blob=pos[u].tobytes()+B[u].tobytes()+W[u].tobytes()+I[u].tobytes()+C[u].tobytes()+T.astype('<u2').tobytes(); open(f'lite-{s}.bin','wb').write(blob); json.dump(H,open(f'lite-{s}.json','w'),separators=(',',':')); print(s,H['n'],H['t'],len(blob)//1024,'KB')

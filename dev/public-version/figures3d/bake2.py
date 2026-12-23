@@ -30,6 +30,33 @@ def corr(sex,P,NB,vi,wi,J):
         for s in 'rl': m=np.maximum(m,1-ss(rad*.55,rad,np.linalg.norm(P-J[jn+'_'+s][0],axis=1)))
         near=m>0; far=smooth(near.astype(float),NB,6)>0; r0=r.copy(); rs=smooth(r,NB,it,.9,far); rs/=np.linalg.norm(rs,axis=1)[:,None]; sp=smooth(w,NB,it,.9,far); s0=smooth(P,NB,it,.9,far); t=sp+rotq(rs,P-s0); d=t-w; inv=r*[-1,-1,-1,1]; d=rotq(inv,d)*(m*am)[:,None]; d=smooth(d,NB,4,.6,near); l=np.linalg.norm(d,axis=1); print('corr',jn,'max',l.max().round(2)); use=l>.02; use&=(l>np.linalg.norm(out[:,:3],axis=1)); out[use,:3]=d[use]; out[use,3]=reg+1
     out[:,:3]*=2048; return np.round(out).clip(-32000,32000).astype('<i2')
+def span(P,Q,inn):
+    """stretch the marked patch like a drum skin between its rim, so no trace of the points under it is left (solved exactly, not by smoothing)"""
+    ix=np.nonzero(inn)[0]; mp=np.full(len(P),-1); mp[ix]=np.arange(len(ix)); q=Q[(mp[Q]>=0).any(1)]; e=np.unique(np.sort(np.stack([q,np.roll(q,-1,1)],2).reshape(-1,2),1),axis=0); n=len(ix); L=np.zeros((n,n)); B=np.zeros((n,3)); a,b=mp[e[:,0]],mp[e[:,1]]
+    for x,y,vy in ((a,b,e[:,1]),(b,a,e[:,0])):
+        s=x>=0; np.add.at(L,(x[s],x[s]),1); t=s&(y>=0); np.add.at(L,(x[t],y[t]),-1); t=s&(y<0); np.add.at(B,x[t],P[vy[t]])
+    R=P.copy(); R[ix]=np.linalg.solve(L+np.eye(n)*1e-9,B); return R
+def hips(P,NB,hip,arm):
+    """a man's hips: the side runs smoothly from the waist into the thigh (no dip at the hip joint), and the seat is flatter. Half-widths and depths in % of height, by height above the hip joint."""
+    y=P[:,1]-hip[1]; az=np.abs(P[:,2]); ys=np.arange(-18,17,1.); ok=arm<.05; W0=np.array([az[ok&(np.abs(y-v)<.6)].max() for v in ys]); T=np.interp(ys,[-18,-14,-11,-8,-5,-2,0,2,4,6,8,10,13,16],[W0[0],9.45,9.45,9.45,9.42,9.32,9.2,9.02,8.8,8.55,8.32,np.interp(10,ys,W0),np.interp(13,ys,W0),W0[-1]])
+    w0,t=np.interp(y,ys,W0),np.interp(y,ys,T); k=ss(.50,.98,az/w0)*ok*ss(-18,-14,y)*(1-ss(10,14,y)); D=np.zeros_like(P); D[:,2]=np.sign(P[:,2])*(t-w0)*k
+    b=ok&(np.abs(az-4)<1.2); B0=np.array([P[b&(np.abs(y-v)<.7),0].min() for v in ys]); TB=np.interp(ys,[-18,-14,-11,-8,-6,-4,-2,0,2,4,6,8,10,16],[B0[0],B0[4],-2.30,-2.62,-3.0,-3.42,-3.75,-3.92,-3.86,-3.62,-3.28,-3.05,np.interp(10,ys,B0),B0[-1]]); D[:,0]=(np.interp(y,ys,TB)-np.interp(y,ys,B0))*ss(.5,-2.2,P[:,0])*ok*ss(-16,-11,y)*(1-ss(9,12,y))*(1-ss(8,10.5,az)*.6)
+    return P+smooth(D,NB,10,.6)
+def trousers(P,N,hip,knee,ank,arm):
+    """how far slim joggers stand off the leg: close on the thigh, straight from the calf down to a ribbed cuff"""
+    q=np.stack([P[:,0],P[:,1],np.abs(P[:,2])],1); up=q[:,1]>knee[1]; c=np.where(up[:,None],knee+(hip-knee)*np.clip((q[:,1]-knee[1])/(hip[1]-knee[1]),0,1)[:,None],knee+(ank-knee)*np.clip((knee[1]-q[:,1])/(knee[1]-ank[1]),0,1.1)[:,None]); v=q-c; r=np.hypot(v[:,0],v[:,2]); a=np.degrees(np.arctan2(v[:,2],v[:,0]))
+    ok=(arm<.05)&(q[:,1]<hip[1]-8)&(q[:,1]>5); ys=np.arange(5,hip[1]-7,1.); as_=np.arange(-180,180,15); G=np.zeros((len(ys),24))
+    for i,yy in enumerate(ys):
+        s=ok&(np.abs(q[:,1]-yy)<.6); j=np.rint((a[s]+180)/15).astype(int)%24; n=np.bincount(j,minlength=24); m=np.bincount(j,r[s],24)/np.maximum(n,1); bad=n==0; m[bad]=np.interp(np.nonzero(bad)[0],np.nonzero(~bad)[0],m[~bad],period=24); G[i]=m
+    at=lambda y_:G[np.abs(ys-y_).argmin()]; yc=knee[1]-(knee[1]-ank[1])*.30; ye=CUFF[1]+1.3; T=G+.58
+    for i,yy in enumerate(ys):
+        if yy<yc: u=np.clip((yc-yy)/(yc-ye),0,1); T[i]=np.maximum(T[i],(at(yc)+.60)*(1-u)+(at(ye)+1.0)*u)
+        if yy<ye: u=np.clip((ye-yy)/1.5,0,1); T[i]=T[i]*(1-u)+(G[i]+.30)*u
+        if knee[1]-5<yy<knee[1]+6: T[i]=np.maximum(T[i],((G[max(0,i-6):i+7]).mean(0)+.72))
+    y_=np.clip(q[:,1]-5,0,len(ys)-1.001); i=y_.astype(int); f=y_-i; b=(a+180)/15; j=b.astype(int)%24; g=b-np.floor(b); D=T-G; o=(D[i,j]*(1-g)+D[i,(j+1)%24]*g)*(1-f)+(D[i+1,j]*(1-g)+D[i+1,(j+1)%24]*g)*f
+    o=np.where(q[:,1]>hip[1]-9,.50+0*o,o)
+    return np.maximum(o,.30)
+LEGG=6.9; CUFF=(7.0,9.3) # joggers: bottom and top of the ribbed cuff
 def make(sex):
     X,J,names,P,Q,W=body(sex); globals()['EYEY']=X[VG['helper-r-eye'][0][0]:VG['helper-r-eye'][0][1]+1].mean(0)[1]; n=len(P); NB=nbr(Q,n); N=normals(P,Q); pr=prims(sex,P,J); fem=sex=='b'
     arm=sum(W[:,i] for i,k in enumerate(names) if k[:5] in ('upper','lower','hand_') or k[:-2] in FING); hw=W[:,names.index('head')]; hip=J['thigh_r'][0]; knee=J['calf_r'][0]; ank=J['foot_r'][0]
@@ -39,8 +66,8 @@ def make(sex):
     d0=np.where(idn==0,D,99).min(1); M_=np.stack([np.where(idn==m,D,99).min(1) for m in range(15)],1); M_[:,0]=np.minimum(M_[:,0],2.6); e=np.exp(-(M_-M_.min(1,keepdims=True))/.45); e/=e.sum(1,keepdims=True); e=e*(1-ss(1.0,2.6,M_)); ky=knee[1]; e[:,12]*=ss(ky-.8,ky+4.5,P[:,1]); e[:,13]*=ss(ky-1,ky+3,P[:,1]); e=smooth(e,NB,5,.55); e[:,0]=0; o2=np.argsort(-e,1)[:,:2]; mid=o2[:,0]; w=np.clip(e[r,o2[:,0]]*1.12,0,1); id2=o2[:,1]; w2=np.clip(e[r,o2[:,1]]*1.12,0,1)
     # across the fibres of the nearest muscle
     pa=np.array(pr['p']); nr=o[:,0]; A0,B0=pa[nr,0:3],pa[nr,3:6]; ax=B0-A0; ax/=np.linalg.norm(ax,axis=1,keepdims=True)+1e-9; q=P-A0; q=q-ax*np.einsum('ij,ij->i',q,ax)[:,None]; side=np.cross(ax,N); side/=np.linalg.norm(side,axis=1,keepdims=True)+1e-9; fibre=np.einsum('ij,ij->i',q,side)
-    gap=d2-d1; on=(ids>0)*(1-ss(.9,2.4,d1))*(1-hw)*(1-ss(.75,1,W[:,[i for i,k in enumerate(names) if k[:5]=='hand_' or k[:-5] in ('index','middle','ring','pinky','thumb')]].sum(1))); g=np.exp(-(gap/.75)**2)*on; g=smooth(g,NB,2,.5); amp=np.where(ids==6,.95,.62)*(.42 if fem else 1); bul=on*(1-np.exp(-(gap/1.6)**2))
-    VOL=dict(zip(range(1,15),[.85,.50,.62,.60,.32,.10,-.05,.55,.45,.25,.35,.62,.45,.50])); vf=(.28 if fem else 1); vol=smooth(sum(e[:,m]*VOL[m] for m in VOL)*vf,NB,6,.6)*(1-hw); sy_=J['upperarm_r'][0][1]; az_=np.abs(P[:,2]); trap=ss(sy_-1,sy_+3,P[:,1])*ss(2.2,4,az_)*(1-ss(7,10,az_))*(1-hw)*(P[:,0]<J['neck_01'][0][0]+3); vol=vol+smooth(trap,NB,5,.6)*(1.15 if not fem else .25); disp=vol+smooth(-g*amp,NB,1,.5)+smooth(bul*.34*(.45 if fem else 1),NB,4); feet=ss(12,8,P[:,1]); P=P+N*(disp*(1-feet))[:,None]; tw=ss(62,70,P[:,1])*(1-ss(.05,.5,arm))*(1-hw); P=P+(smooth(P,NB,5,.5)-P)*tw[:,None]; N=normals(P,Q)
+    gap=d2-d1; on=(ids>0)*(1-ss(.9,2.4,d1))*(1-hw)*(1-ss(.75,1,W[:,[i for i,k in enumerate(names) if k[:5]=='hand_' or k[:-5] in ('index','middle','ring','pinky','thumb')]].sum(1))); g=np.exp(-(gap/.75)**2)*on; g=smooth(g,NB,2,.5); amp=np.where(ids==6,.30,.16)*(.6 if fem else 1); bul=on*(1-np.exp(-(gap/1.6)**2))
+    VOL=dict(zip(range(1,15),[.85,.50,.62,.60,.32,.10,-.05,.55,.45,.25,.35,.62,.45,.50])); vf=(.28 if fem else 1); vol=smooth(sum(e[:,m]*VOL[m] for m in VOL)*vf,NB,6,.6)*(1-hw); sy_=J['upperarm_r'][0][1]; az_=np.abs(P[:,2]); trap=ss(sy_-1,sy_+3,P[:,1])*ss(2.2,4,az_)*(1-ss(7,10,az_))*(1-hw)*(P[:,0]<J['neck_01'][0][0]+3); vol=vol+smooth(trap,NB,5,.6)*(1.15 if not fem else .25); disp=vol+smooth(-g*amp,NB,1,.5)+smooth(bul*.10*(.6 if fem else 1),NB,8); feet=ss(12,8,P[:,1]); P=P+N*(disp*(1-feet))[:,None]; tw=ss(62,70,P[:,1])*(1-ss(.05,.5,arm))*(1-hw); P=P+(smooth(P,NB,5,.5)-P)*tw[:,None]; N=normals(P,Q)
     # hair: a close crop, thicker on top; the woman's is pulled back into a bun
     hc=J['head'][0]; q=P-hc; top=P[hw>.5][:,1].max()-hc[1]; f=np.degrees(np.arctan2(q[:,2],q[:,0]+.8)); af=np.abs(f); line=np.interp(af,[0,28,50,66,80,96,112,140,180],[6.6,6.5,5.6,4.6,2.6,3.4,1.2,-.6,-1.2] if not fem else [6.5,6.3,5.6,4.4,2.4,3.4,1,-1.2,-2])*top/8.6; hr=(q[:,1]-line); hair=ss(-.15,.75 if fem else 1.1,hr)*(hw>.4)*(1-ss(.0,.12,np.where(np.abs(q[:,2])>top*.80,1,0)*(q[:,1]<3.6)*(af>70)*(af<118)*1.0))
     hair=smooth(hair,NB,1); 
@@ -50,8 +77,9 @@ def make(sex):
     if fem: sy=J['upperarm_r'][0][1]; bm=ss(sy-17,sy-14,P[:,1])*ss(sy-2,sy-5,P[:,1])*(P[:,0]>J['spine_03'][0][0]+3)*(arm<.15); S_=smooth(P,NB,60,.7,bm>.02); P=P+(S_-P)*bm[:,None]+N*(bm*.35)[:,None]
     if fem:
         for k in (1,-1):
-            z_=np.where((bm>.5)&(P[:,2]*k>1.5),P[:,0],-99); ap=P[z_.argmax()].copy(); ap[2]=k*max(3.9,abs(ap[2])-.2); r_=np.hypot(P[:,1]-ap[1],P[:,2]-ap[2])/6.0; inn=(r_<1)&(P[:,0]>J['spine_03'][0][0]+1)&(arm<.35); S_=smooth(P,NB,900,.95,inn); r2_=np.hypot(S_[:,1]-ap[1],S_[:,2]-ap[2])/6.0; P=np.where(inn[:,None],S_+np.outer((1-np.minimum(1,r2_)**2)**1.5,[2.5,-.25,.35*k]),P)
+            z_=np.where((bm>.5)&(P[:,2]*k>1.5),P[:,0],-99); ap=P[z_.argmax()].copy(); ap[2]=k*max(3.9,abs(ap[2])-.2); r_=np.hypot((P[:,1]-ap[1])*1.04,P[:,2]-ap[2])/7.2; inn=(r_<1)&(P[:,0]>J['spine_03'][0][0]+1)&(arm<.35); S_=span(P,Q,inn); r2_=np.hypot((S_[:,1]-ap[1]-.3)*(1.0+.12*(S_[:,1]<ap[1])),S_[:,2]-ap[2]+.35*k)/7.2; dome=(lambda t:.45*(1-t*t*t*(t*(6*t-15)+10))+.55*(1-t*t)**1.7)(np.minimum(1,r2_)); P=np.where(inn[:,None],S_+np.outer(dome,[3.6,-.34,.16*k]),P)
         for _ in range(3): P=P+(smooth(P,NB,10,.6)-P)*np.maximum(bm,ss(sy-18,sy-15,P[:,1])*ss(sy-1,sy-4,P[:,1])*(P[:,0]>J['spine_03'][0][0]+1)*(arm<.15))[:,None]
+    if not fem: P=hips(P,NB,hip,arm); N=normals(P,Q)
     lipz=np.exp(-((np.abs(P[:,2])-1.7)/.62)**2-((P[:,1]-(globals()['EYEY']-6.35))/.75)**2)*(P[:,0]>hc[0]+3.5); P=P+np.outer(lipz*.30,[0,1,0])+np.outer(lipz*.10,[-1,0,0]); parts=[dict(P=P,Q=Q,src=None,mat=0,id=mid,mw=w,hair=hair,gr=g,id2=id2,w2=w2,fib=fibre)]
     # clothes grow from the skin: same bones, a little further out, folds of the body smoothed away
     def cloth(mask,off,it,tag,mat=2,name='body'):
@@ -59,9 +87,9 @@ def make(sex):
     P0,N0=P,N
     if not fem:
         sy=J['upperarm_r'][0][1]; tb=hip[1]+5.2; cloth((P[:,1]<sy+9)&(P[:,1]>tb-2)&(arm<.92)&(hw<.5),.26+0*P[:,1],4,1); TOP=[[sy,.2,3.0,tb],[6.600,8.300,5.200,.85]]
-        hem=knee[1]+11; off=.62+.70*ss(hip[1]+1,hem,P[:,1]); cloth((P[:,1]<hip[1]+8.5)&(P[:,1]>hem-3)&(arm<.05),off,14,0)
+        hem=knee[1]+11; cloth((P[:,1]<hip[1]+8.5)&(P[:,1]>CUFF[0]-1.6)&(arm<.05),trousers(P,N,hip,knee,ank,arm),2,0)
     else:
-        hem=hip[1]-11; cloth((P[:,1]<hip[1]+13)&(P[:,1]>hem-3)&(arm<.05),np.full(n,.34),7,0); sy=J['upperarm_r'][0][1]; cloth((P[:,1]<sy+7)&(P[:,1]>sy-20)&(arm<.7),np.full(n,.38),12,1); TOP=[[sy,-4.500,-2.500,sy-14.500],[5.200,7.600,5.500,.75]]
+        hem=hip[1]-11; cloth((P[:,1]<hip[1]+13)&(P[:,1]>LEGG-1.6)&(arm<.05),.22+.12*ss(hip[1]-16,hip[1]-6,P[:,1]),7,0); sy=J['upperarm_r'][0][1]; cloth((P[:,1]<sy+7)&(P[:,1]>sy-20)&(arm<.7),np.full(n,.38),12,1); TOP=[[sy,-4.500,-2.500,sy-14.500],[5.200,7.600,5.500,.75]]
     # the mask: a smooth shell around the front of the head
     H_=P[hw>.6]; ear=H_[np.abs(H_[:,2]).argmax()]; chin=H_[(H_[:,0]>hc[0]+3)&(np.abs(H_[:,2])<1)][:,1].min(); ey=EYEY; hl=hc[1]+6.6*top/8.6; c0=np.array([hc[0]+1.6,(hl+chin)/2+.6,0]); v=H_-c0; rr=np.linalg.norm(v,axis=1); vd=v/rr[:,None]; use=~((np.abs(H_[:,2])<1.5)&(H_[:,1]<ey+.3)&(H_[:,1]>ey-4.600)&(H_[:,0]>hc[0]+5))&(np.abs(H_[:,2])<np.abs(ear[2])-.9); vd,rr=vd[use],rr[use]
     th=np.linspace(-np.pi,np.pi,73); fi=np.linspace(-np.pi/2,np.pi/2,37); TH,FI=np.meshgrid(th,fi,indexing='ij'); dd=np.stack([np.cos(FI)*np.cos(TH),np.sin(FI),np.cos(FI)*np.sin(TH)],-1); cs=np.einsum('abk,vk->abv',dd,vd); lo=np.where(cs>np.cos(np.radians(9)),rr,0).max(-1); lo=np.where(lo==0,(np.exp((cs-1)*120)*rr).sum(-1)/np.exp((cs-1)*120).sum(-1),lo); gs=dd.reshape(-1,3)@dd.reshape(-1,3).T; ww=np.exp((gs-1)/(1-np.cos(np.radians(15))))*np.cos(FI).reshape(-1); sm=((ww@lo.reshape(-1))/ww.sum(1)).reshape(lo.shape)
@@ -125,6 +153,6 @@ def make(sex):
         q8=np.round(bw*255).astype(int); q8[:,0]+=255-q8.sum(1); z=np.zeros(m); info=np.stack([a*255,p.get('id',z),p.get('mw',z)*255,np.full(m,p['mat']),p.get('hair',z)*255,p.get('gr',z)*255,p.get('id2',z),p.get('w2',z)*255],1).clip(0,255).round().astype(np.uint8)
         out.append((np.round(p['P']*256).astype('<i2'),bi.astype(np.uint8),q8.astype(np.uint8),info,np.round(p.get('fib',z)*1000).clip(-32000,32000).astype('<i2'))); idx.append((p['Q']+base).astype(np.uint32)); base+=m; PARTS.append([p.get('name','body'),len(p['Q'])*6])
     co=np.concatenate(COS); q=np.concatenate(idx); ps=np.concatenate([o[0] for o in out]); ps4=np.concatenate([ps,np.concatenate([o[4] for o in out])[:,None]],1); blob=ps4.tobytes()+np.concatenate([o[1] for o in out]).tobytes()+np.concatenate([o[2] for o in out]).tobytes()+np.concatenate([o[3] for o in out]).tobytes()+co.tobytes()+q.astype('<u4').tobytes()
-    open(f'person-{sex}.bin','wb').write(blob); mo=P[(hw>.8)]; H=dict(n=len(ps),q=len(q),bones=BN,j={k:[round(float(x),3) for x in v[0]] for k,v in J.items()},tip={k:[round(float(x),3) for x in v[1]] for k,v in J.items()},eye=[[0,0,0],[0,0,0]],top=[[float(x) for x in t] for t in TOP],face=FACE,face2=FACE2,parts=PARTS,hem=float(hem),waist=float(hip[1]+(7 if not fem else 11)),sex=sex,mus=pr['mus']); json.dump(H,open(f'person-{sex}.json','w')); print(sex,H['n'],H['q'],len(blob)//1024,'KB ao',A_.min().round(2),A_.mean().round(2),[len(p['P']) for p in parts]); return H
+    open(f'person-{sex}.bin','wb').write(blob); mo=P[(hw>.8)]; H=dict(n=len(ps),q=len(q),bones=BN,j={k:[round(float(x),3) for x in v[0]] for k,v in J.items()},tip={k:[round(float(x),3) for x in v[1]] for k,v in J.items()},eye=[[0,0,0],[0,0,0]],top=[[float(x) for x in t] for t in TOP],face=FACE,face2=FACE2,parts=PARTS,hem=float(hem),leg=float(LEGG if fem else CUFF[0]),waist=float(hip[1]+(7 if not fem else 11)),sex=sex,mus=pr['mus']); json.dump(H,open(f'person-{sex}.json','w')); print(sex,H['n'],H['q'],len(blob)//1024,'KB ao',A_.min().round(2),A_.mean().round(2),[len(p['P']) for p in parts]); return H
 if __name__=='__main__':
     for s in (sys.argv[1] if len(sys.argv)>1 else 'ab'): make(s)
