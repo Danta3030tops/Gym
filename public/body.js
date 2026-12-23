@@ -20,8 +20,9 @@ const BODY = (() => {
   const waiting = w => !bad && !(files[w] && files[w].fail) && now() - t0 < 6000; // just opened: leave the space empty for a moment rather than flash the stick figure
   function look() {
     const dark = document.documentElement.dataset.mode !== 'light', acc = TH.acc;
-    return dark ? { skin: '#8f5f40', acc, cloth: '#38312d', top: '#38312d', cloth2: '#4a433e', shoe: '#f4efe9', sole: '#fbf8f4', hair: '#120e0d', frame: '#4a423d', pad: '#544a44', mask: '#2e2825', print: '#f8f1e8', shadow: '#000000', shy: 1.350, sky: [.80, .78, .79], gnd: [.46, .41, .37] }
-      : { skin: '#8a5a3c', acc, cloth: '#1d1a18', top: '#1d1a18', cloth2: '#4a433e', shoe: '#f4efe9', sole: '#fbf8f4', hair: '#0f0c0b', frame: '#1d1a18', pad: '#2f2a27', print: '#f8f1e8' };
+    // the studio: sky and gnd are the soft light all round, rim the two strips behind the person; jog is the man's joggers
+    return dark ? { skin: '#94623f', acc, cloth: '#332e2b', top: '#332e2b', jog: '#3d3835', cloth2: '#4a433e', shoe: '#f4efe9', sole: '#fbf8f4', hair: '#120e0d', frame: '#332d2a', pad: '#403833', mask: '#2e2825', print: '#f8f1e8', shadow: '#000000', shy: 1.350, sky: [.52, .51, .53], gnd: [.44, .40, .36], rim: 1.35 }
+      : { skin: '#8a5a3c', acc, cloth: '#1d1a18', top: '#1d1a18', jog: '#2c2a29', cloth2: '#4a433e', shoe: '#f4efe9', sole: '#fbf8f4', hair: '#0f0c0b', frame: '#1d1a18', pad: '#2f2a27', print: '#f8f1e8' };
   }
   const sheetOf = el => { let c = el.firstElementChild; if (!c || c.tagName !== 'CANVAS' || el.childElementCount > 1) { el.textContent = ''; c = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true'); el.append(c); } return c; };
   const sizeOf = el => { const d = Math.min(cost > 26 ? 1.5 : 3, devicePixelRatio || 1); return [Math.round((el.__w || el.clientWidth) * d), Math.round((el.__h || el.clientHeight) * d)]; };
