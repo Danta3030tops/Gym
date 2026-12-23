@@ -49,7 +49,7 @@ async function home() {
   if (!PRE.turnstile) { go.disabled = true; go.textContent = 'Opening soon'; }
   const i = await ask('info'); if (i.error || !Array.isArray(i.steps)) { personCheck(); return; }
   const n = i.steps.length, big = $('pct'); big.textContent = pct(i.steps[0]); big.classList.add('in-now'); if (i.days) $('days').textContent = ` Codes run out ${+i.days} days after Spott opens.`;
-  if (n > 1) { const box = $('steps'); box.replaceChildren(...i.steps.map((s, k) => el('button', { type: 'button', className: k ? '' : 'on', onclick: ev => { [...box.children].forEach((b, j) => { b.classList.toggle('on', j === k); b.setAttribute('aria-pressed', j === k); }); bar(k, n); } }, el('b', { textContent: pct(s) }), stepName(k, n)))); [...box.children].forEach((b, j) => b.setAttribute('aria-pressed', !j)); box.hidden = false; }
+  if (n > 1) { $('top').textContent = `, up to ${pct(Math.max(...i.steps))} off`; const box = $('steps'); box.replaceChildren(...i.steps.map((s, k) => el('button', { type: 'button', className: k ? '' : 'on', onclick: ev => { [...box.children].forEach((b, j) => { b.classList.toggle('on', j === k); b.setAttribute('aria-pressed', j === k); }); bar(k, n); } }, el('b', { textContent: pct(s) }), stepName(k, n)))); [...box.children].forEach((b, j) => b.setAttribute('aria-pressed', !j)); box.hidden = false; }
   if (!i.open || !PRE.turnstile) { go.disabled = true; go.textContent = i.closed ? 'Preregistration has closed' : 'Opening soon'; } else personCheck();
 }
 
