@@ -4,9 +4,9 @@ People copy what these figures do, so every movement in `pack.js` and `variants.
 
 How the movements are checked:
 1. The pose at the start, middle and end against the guide: stance, depth, torso angle, elbow path, grip, where the weight sits.
-2. `check.js`: body in gear, body in body, feet under the floor, jumps between frames, for both people.
+2. `check.js`: body in gear, body in body, feet under the floor, jumps between frames, for both people. `hipPoke`: the lower belly must not come out behind, between the thighs, when the hips fold deeply.
 3. The joints: no elbow, knee or wrist past its real range, no upper arm, forearm, thigh or shin rolling on its own in any frame, no hand off its grip. The knee and the elbow are hinges: when the thigh stays still, the shin moves in one flat plane.
-4. By eye, both people, from the app's camera and from behind.
+4. By eye, both people, from the app's camera and from behind (people turn the figure), at the deepest point of the hip fold too.
 
 Rules for every exercise: whole foot flat unless the lift raises the heel, knees point where the toes point, spine neutral, head in line with the spine, wrists straight over the weight.
 
@@ -26,6 +26,7 @@ Choices worth knowing:
 - Back extension stops when the body is a straight line.
 - Leg press: the back lies low (about 32° from the floor), knees stop at 90°, before the hips roll off the pad.
 - Concentration curl: lean forward until the upper arm rests on the inner thigh, upper arm still, other hand on the other thigh.
+- Inchworm: the hips fold to about 110° with soft knees and the back rounds for the rest. No one folds 144° at the hips with straight legs.
 - Dumbbell Row is the one-arm version with a hand and a knee on the bench.
 - One-sided movements light up only the working side (`one: 'r'` or `'l'` in the recipe).
 

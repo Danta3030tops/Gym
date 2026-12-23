@@ -61,6 +61,15 @@ def legfit(H,P,pos,I,s):
             q=V[j:j+800]; D=((q[:,None]-K[None])**2).sum(-1); w=np.exp(-(D-D.min(1,keepdims=True))/.5); w/=w.sum(1,keepdims=True); c=w@K; d=q-c; l=np.linalg.norm(d,axis=1)+1e-6; f=np.minimum(1,(.34+.30*ss(hem+2,hem+9,q[:,1]))/l); f=f+(1-f)*ss(hem+4,hem+9,q[:,1]); V[j:j+800]=c+d*f[:,None]
         pos[ix,:3]=np.round(V*256)
     low=skin&(y<hem+5)&(y>hem-10); I[low,0]=np.maximum(I[low,0],(150+70*ss(hem-.5,hem-6,y[low])).astype(np.uint8)); return pos,I
+def foldfit(H,P,C,s):
+    """hips folded all the way: the man's inner thighs fill the space under the crotch, where two real thighs touch (the hip correction, so standing is unchanged)"""
+    C=C.copy()
+    if s=='a':
+        x,y,z=P[:,0],P[:,1]-H['hem'],np.abs(P[:,2]); ss=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1))
+        w=ss(.2,2.2,y)*(1-ss(5.5,8,y))*ss(-4.5,-2,x)*(1-ss(5.5,8,x))*(1-ss(1.5,5,z))*ss(-.1,.3,z+.12*(6-y)); ix=np.nonzero((w>.02)&((C[:,3]==0)|(C[:,3]==2)))[0]
+        C[ix,2]=np.round(C[ix,2]-np.sign(P[ix,2])*FILL*w[ix]*2048); C[ix,3]=2
+    return C
+FILL=.7
 def run(s):
     H=json.load(open(f'person-{s}.json')); b=open(f'person-{s}.bin','rb').read(); n,q=H['n'],H['q']; raw=np.frombuffer(b,np.uint8,n*8).reshape(n,8); pos=np.frombuffer(b,'<i2',n*4).reshape(n,4); B=np.frombuffer(b,np.uint8,n*4,n*8).reshape(n,4); W=np.frombuffer(b,np.uint8,n*4,n*12).reshape(n,4); I=np.frombuffer(b,np.uint8,n*8,n*16).reshape(n,8); C=np.frombuffer(b,'<i2',n*4,n*24).reshape(n,4); Q=np.frombuffer(b,'<u4',q*4,n*32).reshape(q,4).astype(int); P=pos[:,:3]/256.
     at=0; T=[]; parts=[]; top0,top1=H['top']; f=s=='b'
@@ -76,7 +85,7 @@ def run(s):
         else:
             u,inv=np.unique(np.concatenate([qs[:,[0,1,2]],qs[:,[0,2,3]]]),return_inverse=True); t0=inv.reshape(-1,3); t=u[thin(P[u],t0,{'mask':.34,'shadesW':.30}.get(name,.38))]
         T.append(t); parts.append([name,len(t)*3]); print(s,name,mat,len(qs)*2,'->',len(t))
-    pos,I=legfit(H,P,pos,I,s)
+    pos,I=legfit(H,P,pos,I,s); C=foldfit(H,P,C,s)
     T=np.concatenate(T); u,inv=np.unique(T,return_inverse=True); T=inv.reshape(-1,3); assert len(u)<65536
     H.update(n=int(len(u)),t=int(len(T)),parts=parts); H.pop('q')
     blob=pos[u].tobytes()+B[u].tobytes()+W[u].tobytes()+I[u].tobytes()+C[u].tobytes()+T.astype('<u2').tobytes(); open(f'lite-{s}.bin','wb').write(blob); json.dump(H,open(f'lite-{s}.json','w'),separators=(',',':')); print(s,H['n'],H['t'],len(blob)//1024,'KB')
