@@ -1,8 +1,8 @@
 // Public Gym app: offline support. App files are cached so it opens at the gym with no signal.
 // Bump VERSION whenever any file in SHELL changes, so phones pick up the update (close and reopen twice).
 // This worker's scope is public/ only. It keeps its own caches (names starting "gymp-") and never touches the couple app's.
-const VERSION = 'gymp-v21';
-const SHELL = ['./', './index.html', './look.css', './look.js', './fig3d.js', './body.js', './fig-a.bin', './fig-b.bin', './config.js', './core.js', './templates.js', './exlib.js', './plan.js', './autoplan.js', './mymeals.js', './app.js', './extras.js', './coach.js', './motion.js', './friends.js', './chat.js', './challenges.js', './trainer.js', './safety.js', './meals.js', './foodsearch.js', './foods.json', './bigz.js', './people.js', './auth.js', './onboard.js', './manifest.webmanifest',
+const VERSION = 'gymp-v22';
+const SHELL = ['./', './index.html', './look.css', './look.js', './fig3d.js', './body.js', './fig-a.bin', './fig-b.bin', './config.js', './core.js', './templates.js', './exlib.js', './plan.js', './autoplan.js', './mymeals.js', './app.js', './extras.js', './coach.js', './motion.js', './friends.js', './chat.js', './challenges.js', './trainer.js', './safety.js', './prereg.js', './meals.js', './foodsearch.js', './foods.json', './bigz.js', './people.js', './auth.js', './onboard.js', './manifest.webmanifest',
   '../data.js', '../data-qxeen.js', '../figures.js', '../library.js', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './maskable-512.png'];
 const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js'; // must match the script tag in index.html
 const CDN = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
@@ -19,6 +19,7 @@ self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);
   const same = url.origin === self.location.origin, cdn = CDN.includes(url.hostname);
+  if (same && url.pathname.includes('/preregister')) return; // the preregister pages aren't part of the app and are never kept
   if (!same && !cdn) return; // Supabase API & storage always go to the network
   // stale-while-revalidate: answer from cache instantly, refresh in the background
   e.respondWith(caches.open(VERSION).then(async c => {
