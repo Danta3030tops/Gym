@@ -1,6 +1,6 @@
 # Preregister codes and referrals: how to switch it on
 
-Everything is built and tested on this computer. Do the steps in this order; each one takes effect only when you do it. So far: the domain is bought (spottfitness.com, DNS at Cloudflare) and the site key is in `pre.js`.
+Everything is built and tested on this computer. **Steps 1 to 7 were done on 23 Dec 2026: signups are open at https://spottfitness.com**, and a first real signup went all the way through (confirm email, code email, discount page). The steps stay here for reference. Not done: www.spottfitness.com, a paid Resend plan before a big push, `launch_date`.
 
 ## 1. Buy a domain
 
@@ -43,7 +43,7 @@ Update 5 has to be in already (it is, since 22 Dec 2026).
 
 ## 6. Put the page on your domain
 
-`python3 dev/public-version/build-site.py ~/spott-site your-domain --preregister` makes a folder with only the preregister pages. Nothing in it shows where the app is. Put it in a new GitHub repository, turn on Pages, set the domain and "Enforce HTTPS" (`OWN-ADDRESS.md`, steps 3 and 4). At launch, build again without `--preregister`: that has the app and the same pages, so every link in an email keeps working.
+First draw the picture for link previews: `python3 dev/public-version/preregister-card.py FIRST card.jpg`. Then `python3 dev/public-version/build-site.py ~/spott-site your-domain --preregister --offer=FIRST,HIGHEST --card=card.jpg` makes a folder with only the preregister pages. FIRST and HIGHEST are the first and last discount steps: apps like WhatsApp read the preview from the page as it is, so unlike the rest of the page it doesn't follow the database. **If you change the steps, do this again.** Nothing in it shows where the app is. It is hosted by Cloudflare Pages, project `spottfitness` (a www or other record pointing at GitHub would show the GitHub name). To put up a new version: zip the contents of the folder without `CNAME` and `.nojekyll`, then Workers & Pages → spottfitness → Create deployment. A new address can answer with error 522 for a couple of minutes. At launch, build again without `--preregister`: that has the app and the same pages, so every link in an email keeps working.
 
 ## 7. Open it
 
@@ -53,7 +53,7 @@ In the SQL editor (no slash at the end):
 update app_prereg_config set site = 'https://your-domain/preregister';
 ```
 
-Until then the page says "Opening soon" and nobody can register. Try it with your own email first, on a phone.
+Until then the page says "Opening soon" and nobody can register. Try it with your own email first, on a phone. To close it again: `update app_prereg_config set site = '';`
 
 ## 8. Spott itself
 

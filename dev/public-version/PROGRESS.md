@@ -315,7 +315,7 @@ Pick up at milestone 2. Notes for it:
 - Port by copying `app.js`, `extras.js`, `coach.js`, `motion.js` into `public/` and replacing the two-profile parts listed in PLAN.md. Leave partner-only features (partner mode, shared timer, couple chat) out until milestone 4 turns them into friends features.
 - `showHome()` in `auth.js` is a placeholder to replace.
 
-## Preregister codes and referrals (22 Dec 2026, in v22, not switched on)
+## Preregister codes and referrals (22 Dec 2026, in v22; signups open since 23 Dec 2026)
 
 - Built and tested on this computer only. The owner's steps to switch it on are in `PREREGISTER.md`. Until `supabase-public-update-6.sql` is run, the app shows nothing new; until `site` is set, the page says "Opening soon".
 - Parts: `supabase-public-update-6.sql` (all the rules), `edge-preregister/` (checks people, sends the emails), `public/preregister/` (the pages), `public/prereg.js` (code box and the owner's list), `build-site.py --preregister` (a site with only those pages).
@@ -328,6 +328,17 @@ Pick up at milestone 2. Notes for it:
 - The owner saw a hole in the man's shorts from behind in the inchworm. It was his lower belly: the hips folded 144° with straight legs, so the front of the hips came out between the thighs. The checks had never compared the trunk with the thighs. The rower, deadlift and Pendlay row had it too, and about ten more a little.
 - The inchworm now folds about 110° at the hips and the back rounds for the rest. In every deep fold the lower belly presses up against the thighs (`fold` in `person3d.js`, `foldw` in the shader), and the man's inner thighs fill the space under the crotch (`foldfit` in `lite.py`). `hipPoke` in `check.js` measures it.
 - The hem of the shorts keeps its own colour when the thighs light up, so lit shorts don't read as bare skin.
+
+## New bodies, new kit, studio light (23 Dec 2026, v23, live since 23 Dec 2026)
+
+- The owner wanted a real, fit body instead of exaggerated muscle, a chest that goes flat when the arms go up, slim joggers on him, leggings on her, calmer hips and glutes on him, a natural fuller chest on her, Spott marks on everything, and the soft studio light of the website pictures in the app.
+- The skeleton did not change, so every movement is the same as in v22. Only the contact numbers changed (`CB` and `SITT` in `pack.js`), because the bodies are a little thinner or thicker where they sit, kneel and lie.
+- How a body is made: `bake2.py` (body and clothes) > `stills/appbody.py` (muscles from `stills/sculpt.py` and `stills/detail.py` pressed into the resting body; what changes when a joint moves goes into the corrections the app already blends in) > `lite.py` (phone size) > `build.py`. The full-size bodies are too big for the repo: `FIGWORK` names the folder that holds them.
+- The light is in `person3d.js`: a big soft box, a weak fill, two strips behind the person, a top light. Folds, seams, prints, drawcord and shoes are drawn there too, so the files did not grow.
+- The website pictures come from `stills/still.py` with `stills/trace.cpp`, which follows real light paths; `stills/web.py` turns them into the page's `.webp` files. They never go to phones.
+- The muscle map has a soft crease where two muscles meet.
+- The preacher curl bench was refitted (the pad cut into his thighs, also in v22).
+- Checked: all 226 movements by eye, him from the front and her from behind; contact, joints and clipping by numbers, no worse than v22; every test. On an M1 a picture takes about 1 ms longer than in v22 (6.7 against 5.6). Not checked: a real phone.
 
 ## Limbs, contact and tips (22 Dec 2026, v21; couple app v24)
 
