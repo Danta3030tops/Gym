@@ -30,15 +30,15 @@ const X=(n,pat,cues)=>({n,pat,cues});
 const DAYS_KING=[
 {d:'Mon',title:'Legs: Quads',slots:[
  {sets:4,reps:'6–8',rest:150,opts:[
-  X('Barbell Back Squat','squat',['Bar on upper traps, brace your core before every rep','Knees track over toes, hit at least parallel','Drive through mid-foot, chest stays up']),
-  X('Hack Squat','squat',['Feet mid-platform, shoulder width','Control the descent, go deep','Don\'t slam the knees locked at the top']),
+  X('Barbell Back Squat','squat',['Bar on upper traps, brace your core before every rep','Knees track over toes, go to parallel if your back stays flat','Drive through mid-foot, chest stays up']),
+  X('Hack Squat','squat',['Feet mid-platform, shoulder width','Lower slowly, only as deep as your hips and heels stay down','Don\'t slam the knees locked at the top']),
   X('Goblet Squat','squat',['Hold the DB tight at your chest','Elbows inside the knees at the bottom','Sit straight down between your hips']),
-  X('Smith Machine Squat','squat',['Feet slightly in front of the bar','Full depth, steady tempo','Good one to train heavy without a spotter'])]},
+  X('Smith Machine Squat','squat',['Feet slightly in front of the bar','Steady tempo, only as deep as your back stays flat','Set the safety stops just below your lowest point first'])]},
  {sets:3,reps:'10–12',rest:120,opts:[
   X('Leg Press','legpress',['Feet shoulder-width in the middle of the platform','Lower until the knees are ~90°, lower back stays on the pad','Press through the whole foot, don\'t lock the knees']),
-  X('Hack Squat','squat',['Feet mid-platform','Go deep, control the descent']),
+  X('Hack Squat','squat',['Feet mid-platform','Lower slowly, only as deep as your hips and heels stay down']),
   X('Goblet Squat','squat',['Upright torso, elbows inside the knees']),
-  X('Smith Machine Squat','squat',['Feet slightly forward','Full depth'])]},
+  X('Smith Machine Squat','squat',['Feet slightly forward','Go only as deep as your back stays flat'])]},
  {sets:3,reps:'10 per leg',rest:90,opts:[
   X('Walking Lunges','lunge',['Long stride, torso upright','Back knee drops to just above the floor','Push through the front heel']),
   X('Bulgarian Split Squat','lunge',['Rear foot up on a bench','Front foot far enough out that the knee stays over the ankle','Drop straight down, drive up through the front heel']),
@@ -52,10 +52,10 @@ const DAYS_KING=[
  {sets:4,reps:'12–20',rest:60,opts:[
   X('Standing Calf Raise','calf',['Balls of feet on a step','Full stretch at the bottom','Hold 1 sec at the top, no bouncing']),
   X('Seated Calf Raise','calf',['Hits the soleus (lower calf)','Slow and full range']),
-  X('Leg Press Calf Press','calf',['Toes on the bottom edge of the platform','Don\'t lock the knees hard']),
+  X('Leg Press Calf Press','calf',['Balls of your feet on the bottom edge, heels off','Knees slightly bent, never locked']),
   X('Single-Leg DB Calf Raise','calf',['Hold a DB on the same side','Balance with your other hand','Slow and controlled'])]},
  {sets:3,reps:'10–15',rest:60,opts:[
-  X('Hanging Leg Raises','legraise',['Dead hang, no swinging','Curl your pelvis up, don\'t just lift the legs','Lower slowly for the lower abs']),
+  X('Hanging Leg Raises','legraise',['Arms straight, shoulders kept tight, no swinging','Curl your pelvis up, don\'t just lift the legs','Lower slowly and stay in control']),
   X('Captain\'s Chair Knee Raise','legraise',['Back against the pad','Knees to chest, curl the hips']),
   X('Lying Leg Raise','legraise',['Lower back pressed to the floor','Lower until just before the back arches']),
   X('Reverse Crunch','legraise',['On your back, knees bent','Roll your hips off the floor toward your chest'])]}
@@ -63,7 +63,7 @@ const DAYS_KING=[
 {d:'Tue',title:'Push: Chest, Shoulders & Triceps',slots:[
  {sets:4,reps:'6–8',rest:150,opts:[
   X('Flat Barbell Bench Press','bench',['Shoulder blades pinned back and down','Bar touches lower chest, elbows ~45°','Feet planted, drive the bar up and slightly back']),
-  X('Flat Dumbbell Bench Press','bench',['DBs start over the shoulders','Lower until you feel a deep chest stretch','Press up and slightly together']),
+  X('Flat Dumbbell Bench Press','bench',['DBs start over the shoulders','Lower to chest level, stop sooner if your shoulders hurt','Press up and slightly together']),
   X('Machine Chest Press','bench',['Seat height: handles at mid-chest','Great for pushing near failure safely']),
   X('Smith Machine Bench','bench',['Bar lines up with lower chest','Same setup as barbell, just more stable'])]},
  {sets:3,reps:'8–10',rest:120,opts:[
@@ -79,48 +79,48 @@ const DAYS_KING=[
  {sets:4,reps:'12–20',rest:45,opts:[
   X('DB Lateral Raise','latraise',['Slight bend in the elbows','Lead with your elbows to shoulder height, not higher','Light weight, slow lower. This builds shoulder width']),
   X('Cable Lateral Raise','latraise',['Cable at the bottom, cross-body','Constant tension']),
-  X('Seated Lateral Raise','latraise',['Removes swinging and cheating']),
+  X('Seated Lateral Raise','latraise',['Sitting down makes it harder to swing']),
   X('Lean-Away Lateral Raise','latraise',['Hold a pole, lean away, one arm at a time'])]},
  {sets:3,reps:'12',rest:60,opts:[
   X('Cable Flyes + Tricep Pushdown (rope)','fly',['SUPERSET: flyes, then pushdowns at the next cable','Flyes: soft elbows, hug a tree, squeeze','Pushdowns: elbows pinned, spread the rope at the bottom']),
-  X('Pec Deck + Straight-Bar Pushdown','seatedfly',['Superset','Slow on the way back on the pec deck']),
-  X('Dumbbell Flyes + Tricep Dips','fly',['Superset','Stop the flyes at a comfortable stretch'])]}
+  X('Pec Deck + Straight-Bar Pushdown','seatedfly',['Superset: on the pushdowns, keep your elbows by your sides','Slow on the way back on the pec deck']),
+  X('Dumbbell Flyes + Tricep Dips','fly',['Superset: on the dips, stop when your upper arms are level','Stop the flyes at a comfortable stretch'])]}
 ]},
 {d:'Wed',title:'Pull: Back & Biceps',slots:[
  {sets:4,reps:'8–10',rest:120,opts:[
-  X('Pull-Ups','pullup',['Full dead hang at the bottom','Drive elbows down to your back pockets','Chest to the bar, add weight once 10 reps is easy']),
+  X('Pull-Ups','pullup',['Straight arms at the bottom, shoulders kept tight','Drive elbows down to your back pockets','Chin over the bar, add weight once 10 reps is easy']),
   X('Lat Pulldown','pullup',['Thighs locked under the pad','Pull to the upper chest, lean back slightly','Control the bar up']),
   X('Assisted Pull-Up','pullup',['Use the least assistance you can','Full range of motion']),
   X('Chin-Ups','pullup',['Palms facing you','More biceps involvement'])]},
  {sets:4,reps:'8–10',rest:120,opts:[
   X('Barbell Bent-Over Row','row',['Hinge to ~45°, back flat','Pull to the belly button','Your main back thickness builder']),
-  X('Pendlay Row','row',['Torso parallel, bar starts on the floor each rep','Explosive pull']),
+  X('Pendlay Row','row',['Flat back, near level with the floor. Bar starts on the floor each rep','Explosive pull']),
   X('T-Bar Row','row',['Chest up, pull the handle to your stomach']),
   X('Chest-Supported Row','row',['Zero lower-back stress'])]},
  {sets:3,reps:'10–12',rest:90,opts:[
-  X('Seated Cable Row (close grip)','seatedrow',['Sit tall','Squeeze the shoulder blades together, pause 1 sec','Let the shoulders stretch forward on the return']),
+  X('Seated Cable Row (close grip)','seatedrow',['Sit tall','Squeeze the shoulder blades together, pause 1 sec','Straighten your arms slowly, stay tall']),
   X('Machine Row','seatedrow',['Chest on the pad','Drive elbows straight back']),
-  X('Single-Arm Cable Row','seatedrow',['Rotate slightly into the pull']),
+  X('Single-Arm Cable Row','seatedrow',['Keep your chest square, don\'t twist']),
   X('Inverted Row','row',['Bar at waist height, body straight','Pull chest to the bar'])]},
  {sets:3,reps:'12–15',rest:60,opts:[
-  X('Straight-Arm Pulldown + Face Pulls','straightarm',['SUPERSET: lats, then rear delts. Both on cables, side by side','Pulldown: arms locked, sweep the bar to your thighs','Face pulls: pull to your eyes, elbows high']),
+  X('Straight-Arm Pulldown + Face Pulls','straightarm',['SUPERSET: lats, then rear delts. Both on cables, side by side','Pulldown: slight elbow bend, sweep the bar to your thighs','Face pulls: pull to your eyes, elbows high']),
   X('Rope Pullover + Band Pull-Apart','straightarm',['Superset','Flare the rope out at the bottom']),
-  X('Dumbbell Pullover + Reverse Pec Deck','straightarm',['Superset','Big stretch overhead on the pullover'])]},
+  X('Dumbbell Pullover + Reverse Pec Deck','straightarm',['Superset','Pullover: reach back only as far as is comfortable, ribs down'])]},
  {sets:3,reps:'10–12',rest:60,opts:[
   X('Hammer Curls + Preacher Curl','curl',['SUPERSET: two curl angles back to back for full biceps and forearms','Hammers: palms facing, slow on the way down','Preacher: armpit snug on the pad, don\'t lock out at the bottom']),
   X('Rope Hammer Curl + Cable Curl','curl',['Superset','Constant tension from the cable']),
-  X('Cross-Body Hammer Curl + Spider Curl','curl',['Superset','Spider curls: chest on an incline bench, arms hanging'])]},
+  X('Cross-Body Hammer Curl + Spider Curl','curl',['Superset. Cross-body: curl toward the other shoulder, elbow by your side','Spider curls: chest on an incline bench, arms hanging'])]},
  {sets:3,reps:'12–15',rest:60,opts:[
   X('Weighted Cable Crunch','crunch',['Kneel, rope beside your head','Crunch your ribs toward your hips, don\'t pull with the arms','Hips stay still']),
   X('Decline Weighted Sit-Up','crunch',['Plate on your chest','Curl up one vertebra at a time']),
-  X('Ab Crunch Machine','crunch',['Heavy and controlled','Squeeze hard at the bottom']),
-  X('Ab Wheel Rollout','plank',['Kneel, roll out as far as you can with a flat back','Pull back with the abs'])]}
+  X('Ab Crunch Machine','crunch',['Controlled reps, add weight only if your form stays clean','Squeeze hard at the bottom']),
+  X('Ab Wheel Rollout','plank',['Kneel, roll out only as far as your back stays flat','Pull back with the abs'])]}
 ]},
 {d:'Thu',title:'Legs: Glutes & Hamstrings',slots:[
  {sets:4,reps:'8–10',rest:150,opts:[
   X('Romanian Deadlift','hinge',['Soft knees, push your hips straight back','Bar slides down your thighs, back flat','Stop when the hamstrings are stretched, then squeeze glutes up']),
   X('Dumbbell RDL','hinge',['DBs close to your legs the whole time','Hips back, not down','Feel the hamstring stretch, don\'t chase the floor']),
-  X('Good Morning','hinge',['Bar on upper back, slight knee bend','Hinge until the torso is near parallel','Go lighter than you think']),
+  X('Good Morning','hinge',['Bar on upper back, slight knee bend','Hinge only as far as your back stays flat','Go lighter than you think']),
   X('Cable Pull-Through','hinge',['Face away from the low pulley, rope between legs','Hips back, then snap them forward','Squeeze glutes hard at the top'])]},
  {sets:4,reps:'8–12',rest:120,opts:[
   X('Barbell Hip Thrust','thrust',['Upper back on the bench edge, bar padded over hips','Chin tucked, drive hips until the body is flat','Pause and squeeze at the top']),
@@ -140,7 +140,7 @@ const DAYS_KING=[
  {sets:3,reps:'12–20',rest:60,opts:[
   X('Seated Calf Raise','calf',['Hits the soleus (lower calf)','Slow and full range']),
   X('Standing Calf Raise','calf',['Balls of feet on a step','Full stretch at the bottom','Hold 1 sec at the top, no bouncing']),
-  X('Leg Press Calf Press','calf',['Toes on the bottom edge of the platform','Don\'t lock the knees hard']),
+  X('Leg Press Calf Press','calf',['Balls of your feet on the bottom edge, heels off','Knees slightly bent, never locked']),
   X('Single-Leg DB Calf Raise','calf',['Hold a DB on the same side','Balance with your other hand','Slow and controlled'])]},
  {sets:3,reps:'15 per side',rest:60,opts:[
   X('Decline Russian Twist','twist',['Plate or DB held at your chest','Rotate through your torso, not just your arms','Feet anchored, controlled pace']),
@@ -150,8 +150,8 @@ const DAYS_KING=[
 ]},
 {d:'Fri',title:'Upper: Arms & Shoulders',slots:[
  {sets:3,reps:'8–10',rest:105,opts:[
-  X('Close-Grip Bench Press','bench',['Hands just inside shoulder width, not touching','Elbows tucked close to your sides','Your heaviest tricep builder, it hits chest too']),
-  X('Chest Dips','dip',['Stay more upright to bias the triceps','Lower until the shoulders are just below the elbows']),
+  X('Close-Grip Bench Press','bench',['Hands just inside shoulder width, not touching','Elbows tucked close to your sides','A heavy press for the triceps that works your chest too']),
+  X('Chest Dips','dip',['Lean forward a little to work the chest','Stop when your upper arms are level with the floor']),
   X('Diamond Push-Ups','pushup',['Hands together under your chest','Elbows brush your sides']),
   X('Landmine Press','landmine',['Press up and forward, follow the arc'])]},
  {sets:3,reps:'8–10',rest:75,opts:[
@@ -160,21 +160,21 @@ const DAYS_KING=[
   X('Seated Cable Row + Arnold Press','seatedrow',['Superset','Squeeze the shoulder blades on the row','Rotate out as you press'])]},
  {sets:3,reps:'10–12',rest:90,opts:[
   X('Lat Pulldown','pullup',['Thighs locked under the pad','Pull to the upper chest, lean back slightly','Control the bar up']),
-  X('Pull-Ups','pullup',['Full dead hang at the bottom','Drive elbows down to your back pockets','Chest to the bar, add weight once 10 reps is easy']),
+  X('Pull-Ups','pullup',['Straight arms at the bottom, shoulders kept tight','Drive elbows down to your back pockets','Chin over the bar, add weight once 10 reps is easy']),
   X('Assisted Pull-Up','pullup',['Use the least assistance you can','Full range of motion']),
   X('Chin-Ups','pullup',['Palms facing you','More biceps involvement'])]},
  {sets:3,reps:'10–12',rest:45,opts:[
   X('EZ-Bar Curl + Skull Crushers','curl',['SUPERSET: your heavy arm pair. Curls, then straight into skull crushers','Elbows pinned on the curls, no swinging','Lower the skull crushers to just behind your head, elbows pointing up']),
-  X('Barbell Curl + Rope Pushdown','curl',['Superset','Spread the rope at the bottom of the pushdown']),
+  X('Barbell Curl + Rope Pushdown','curl',['Superset. Curls: elbows at your sides, no swinging','Spread the rope at the bottom of the pushdown']),
   X('Bicep Curls + Tricep Pushdowns','curl',['Superset','Elbows pinned at your sides on both'])]},
  {sets:3,reps:'12',rest:45,opts:[
-  X('Incline DB Curl + Overhead Cable Extension','curl',['SUPERSET: stretch pair. Both moves hit the long heads that build arm size','Incline curl: let the arms hang behind you, curl without moving the elbows','Overhead extension: face away from the cable, full stretch behind your head']),
+  X('Incline DB Curl + Overhead Cable Extension','curl',['SUPERSET: stretch pair. Both moves hit the long heads that build arm size','Incline curl: arms hang straight down, curl without moving the elbows','Overhead extension: face away from the cable, lower only as far as is comfortable']),
   X('Cable Curl + Overhead Tricep Extension','curl',['Superset','Constant tension on both']),
-  X('Hammer Curls + Tricep Pushdown (rope)','curl',['Superset','Palms facing each other on the curls'])]},
+  X('Hammer Curls + Tricep Pushdown (rope)','curl',['Superset. Pushdowns: elbows at your sides, only the forearms move','Palms facing each other on the curls'])]},
  {sets:3,reps:'12–20',rest:45,opts:[
   X('Cable Lateral Raise','latraise',['Cable at the bottom, cross-body','Constant tension']),
   X('DB Lateral Raise','latraise',['Slight bend in the elbows','Lead with your elbows to shoulder height, not higher','Light weight, slow lower. This builds shoulder width']),
-  X('Seated Lateral Raise','latraise',['Removes swinging and cheating']),
+  X('Seated Lateral Raise','latraise',['Sitting down makes it harder to swing']),
   X('Lean-Away Lateral Raise','latraise',['Hold a pole, lean away, one arm at a time'])]}
 ]}
 ];

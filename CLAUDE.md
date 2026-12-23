@@ -5,7 +5,7 @@ A self-hosted PWA gym tracker for two people. Plain HTML/CSS/JS, no build step, 
 - **Live:** https://danta3030tops.github.io/Gym/ (capital G matters)
 - **Repo:** `Danta3030tops/Gym`, branch `main`, served by GitHub Pages from the repo root
 - **Backend:** Supabase project `xszyjrrrqpcciofrrfiu` (URL and publishable key are in `config.js`; the key is meant to be public, Row Level Security protects the data)
-- **Current version:** `gym-v23` (see `sw.js`)
+- **Current version:** `gym-v23` (see `sw.js`). **On hold:** the owner said on 22 Dec 2026 to leave the couple app alone until they say otherwise. Its unpublished v24 (`coach.js`, `extras.js`, `sw.js`: form tips) is on the local branch `couple-app-v24-on-hold`
 
 ## Deploying
 
@@ -36,7 +36,7 @@ The keys `king`/`qxeen` are internal only. Show "Dantá" and "Desrica" in the UI
 | `data.js` | Movement patterns `P` (stick-figure poses) and Dantá's routine |
 | `data-qxeen.js` | Desrica's routine |
 | `figures.js` | `S()` pose builder, extra patterns, `window.FIG_NAMES` (exercise name → pattern) |
-| `library.js` | Exercise library, `libFind`, `figFor`, fills `PAT_CATS` |
+| `library.js` | Exercise library, `libFind`, `figFor`, fills `PAT_CATS`. `TIP_FIX` / `fixTips(name, cues)` swap old form tips that are saved in people's routines for the checked ones (Spott only until the couple app's v24 goes out) |
 | `app.js` | Core: state, workout screen, set logging, rest timer, rep pacer (with voice), body/photos, More tab, cloud sync, merge, profile picker |
 | `extras.js` | Exercise-count picker and remove/add, auto weight suggestions, PRs, plates, streaks, scoreboard, partner mode, fuel, routine editor, swap sheet, live activity, session timer |
 | `chat.js` | Chat tab, bubble, photo messages (table `gym_messages`, bucket `chat-photos`) |
@@ -104,7 +104,7 @@ Things that bit before:
 
 ## Public version (`public/`): "Spott"
 
-A second app for anyone to sign up, built from this one, lives in `public/`. It has its own backend tables (`app_*`), service worker (`public/sw.js`, cache `gymp-v*`, now `gymp-v20`) and tests (`dev/tests/smoke-public.py` and `smoke-safety.py`, both with `dev/tests/mock-public.js`). It loads `data.js`, `data-qxeen.js`, `figures.js`, `library.js` from the repo root read-only, so changes to those four files affect both apps. Read `dev/public-version/PROGRESS.md` before working on it. The meal plan is stored as a trailing `{ meals }` element of the `routine` array in `app_routines`: always write that row through `packRoutine()` or the meal plan is lost.
+A second app for anyone to sign up, built from this one, lives in `public/`. It has its own backend tables (`app_*`), service worker (`public/sw.js`, cache `gymp-v*`, now `gymp-v21`) and tests (`dev/tests/smoke-public.py` and `smoke-safety.py`, both with `dev/tests/mock-public.js`). It loads `data.js`, `data-qxeen.js`, `figures.js`, `library.js` from the repo root read-only, so changes to those four files affect both apps. Read `dev/public-version/PROGRESS.md` before working on it. The meal plan is stored as a trailing `{ meals }` element of the `routine` array in `app_routines`: always write that row through `packRoutine()` or the meal plan is lost.
 
 | File in `public/` | What's in it |
 |---|---|
@@ -121,7 +121,7 @@ A second app for anyone to sign up, built from this one, lives in `public/`. It 
 | `foodsearch.js`, `foods.json` | food search in Log food / Add a food: 5,300 USDA foods (rebuilt by `dev/public-version/foods/build_foods.py`), recent foods, Jamaican names; "search online" uses edge function `food-search` (`dev/public-version/edge-food-search/`) |
 | `exlib.js`, `plan.js`, `autoplan.js` | "Generate a plan for me": exercise library with movement, equipment, difficulty, stress areas and swaps (`exlib.js`); the generator (every day keeps to its own muscles, split style in `settings.plan.split`) and progression rules as pure functions (`plan.js`, tested by `dev/tests/unit-plan.py`); wiring into the workout card, set logging and Settings (`autoplan.js`). Answers live in `settings.plan` (`gen: 3`, `auto`); a coach's plan edit sets `auto: false` (sync in `app.js`) |
 | `look.css`, `look.js` | Spott's look (Dec 2026, chosen as final by the owner) and its movement. `look.css` loads after the styles in `index.html` and has the last word; colours come from `themeFor()` in `core.js`. `look.js` loads last: the shared orange header every tab fills with `hero(tab, { left, title, more, sub, bar, prog, tabs })`, the barbell that fills a slice per set (`BAR`), one exercise on screen at a time (`focSi`, `goEx`; every card is still in `#list`, only `.foc` shows), the "All exercises" sheet, and the finish-the-day moment (`finMoment`). Movement is skipped when `RM()` (reduced motion). The look before it is branch `spott-design-v17` |
-| `fig3d.js`, `body.js`, `fig-a.bin`, `fig-b.bin` | the 3D man and woman who show every exercise, and the muscle map. `fig3d.js` and the `.bin` files are made by `dev/public-version/figures3d/build.py`: edit the parts there (`pack.js` = 152 movements, `variants.js` = 74 more versions picked by exercise name, `kits.js` = equipment). People copy the figures, so every movement must match the published form guides listed in `FORM.md` there: read its entry before changing one, and check both people for clipping and for joints no human has. `body.js` puts them in the app through `showFig()` / `figAttr()` in `app.js`; without WebGL 2 the stick figures show instead. Man or woman: `settings.fig` |
+| `fig3d.js`, `body.js`, `fig-a.bin`, `fig-b.bin` | the 3D man and woman who show every exercise, and the muscle map. `fig3d.js` and the `.bin` files are made by `dev/public-version/figures3d/build.py`: edit the parts there (`pack.js` = 152 movements, `variants.js` = 74 more versions picked by exercise name, `kits.js` = equipment). People copy the figures, so every movement must match the published form guides listed in `FORM.md` there: read its entry before changing one, and check both people for clipping and for joints no human has. Elbows and knees are hinges and no limb may roll on its own; `one: 'r'` / `'l'` lights up only the working side. `body.js` puts them in the app through `showFig()` / `figAttr()` in `app.js`; without WebGL 2 the stick figures show instead. Man or woman: `settings.fig` |
 | `mymeals.js` | build your own meals on the Fuel tab, saved in `settings.myMeals`, shown first in food search |
 
 Spott's rules live in the database, not in the app: who may message, coach or see whom is enforced by policies and triggers (`supabase-public-update-*.sql`, newest last). The word filter is in update 5. Edge functions `login` and `food-search` are pasted by hand into the Gym Public project from `dev/public-version/edge-*/`; keep one copy of each.

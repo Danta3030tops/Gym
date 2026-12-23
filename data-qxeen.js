@@ -18,7 +18,7 @@ const DAYS_QXEEN=[
   X('Single-Leg Hip Thrust','thrust',['Bodyweight or a DB on the working hip','Keep your hips level'])]},
  {sets:3,reps:'10–12',rest:75,opts:[
   X('Dumbbell Romanian Deadlift','hinge',['Soft knees, push your hips back to the wall behind you','DBs slide down close to your legs','Feel the hamstring stretch, then squeeze your glutes to stand']),
-  X('Barbell RDL','hinge',['Bar close, back flat','Stop at mid-shin or when the stretch peaks']),
+  X('Barbell RDL','hinge',['Bar close, back flat','Stop when your hamstrings are tight, before your back rounds']),
   X('Single-Leg RDL','hinge',['Hold a DB in the opposite hand','Back leg in line with your torso','Great for balance and glute activation']),
   X('Cable Pull-Through','hinge',['Face away from the low cable','Hips back, then snap forward and squeeze'])]},
  {sets:3,reps:'10 per leg',rest:75,opts:[
@@ -55,13 +55,13 @@ const DAYS_QXEEN=[
  {sets:3,reps:'12–15',rest:45,opts:[
   X('DB Lateral Raise','latraise',['Slight bend in the elbows','Lead with your elbows to shoulder height, not higher','Light weight, slow lower. This gives the toned shoulder look']),
   X('Cable Lateral Raise','latraise',['Cable at the bottom, cross-body','Constant tension']),
-  X('Seated Lateral Raise','latraise',['Removes swinging and cheating']),
+  X('Seated Lateral Raise','latraise',['Sitting down makes it harder to swing']),
   X('Lean-Away Lateral Raise','latraise',['Hold a pole, lean away, one arm at a time'])]},
  {sets:3,reps:'12–15',rest:45,opts:[
-  X('Tricep Pushdown + Bicep Curl','curl',['SUPERSET: pushdowns, then straight into curls','Elbows pinned at your sides','Targets the back of the arms']),
-  X('Overhead Tricep Ext + Hammer Curl','curl',['Superset','The overhead extension hits the back of the arm the most']),
+  X('Tricep Pushdown + Bicep Curl','curl',['SUPERSET: pushdowns, then straight into curls','Elbows pinned at your sides','Pushdowns work the back of the arms, curls the front']),
+  X('Overhead Tricep Ext + Hammer Curl','curl',['Superset. Hammer curls: palms facing in, no swinging','Overhead extension: elbows up, ribs down, don\'t arch your back']),
   X('Bench Dips + DB Curl','dip',['Superset','Hands on the bench behind you, bend knees to make it easier']),
-  X('Cable Kickback (tricep) + Cable Curl','curl',['Superset','Squeeze at full extension'])]},
+  X('Cable Kickback (tricep) + Cable Curl','curl',['Superset. Curls: elbows at your sides, no swinging','Kickbacks: flat back, upper arm still, straighten and squeeze'])]},
  {sets:3,reps:'40 sec',time:40,rest:45,opts:[
   X('Plank','plank',['Forearms under your shoulders','Squeeze your glutes, ribs down, flat back','Breathe! Don\'t hold your breath']),
   X('Side Plank (20s each side)','plank',['Hips up, straight line','Switch sides halfway']),
@@ -70,7 +70,7 @@ const DAYS_QXEEN=[
 ]},
 {d:'Wed',title:'Core & Cardio',slots:[
  {sets:1,reps:'12 min',time:720,rest:60,opts:[
-  X('Incline Treadmill Walk','walk',['Incline 10–12, speed 3.0–3.5 mph','Don\'t hold the rails, pump your arms','Fat-burning zone: you can talk but not sing']),
+  X('Incline Treadmill Walk','walk',['Start low, build up to incline 10–12 at 3.0–3.5 mph','Pump your arms, touch the rails only if you lose balance','Medium effort: you can talk but not sing']),
   X('Stairmaster','walk',['Steady pace, upright posture','Light touch on the rails only']),
   X('Elliptical','walk',['Resistance moderate, push and pull the handles']),
   X('Outdoor Brisk Walk / Hill Walk','walk',['Find a hill if you can','Brisk pace'])]},
@@ -82,16 +82,16 @@ const DAYS_QXEEN=[
  {sets:3,reps:'12 per side',rest:45,opts:[
   X('Cable Woodchopper','twist',['Cable high, chop down across your body','Arms long, turn through the torso','Pivot the back foot']),
   X('Pallof Press','twist',['Stand side-on to the cable','Press straight out and resist the twist']),
-  X('Russian Twists','twist',['Lean back, feet up for harder','Rotate through the torso']),
+  X('Russian Twists','twist',['Lean back with a flat back, feet up for harder','Rotate through the torso']),
   X('Standing Oblique Crunch','twist',['DB in one hand, bend to that side','Squeeze the other side to come up'])]},
  {sets:3,reps:'30 sec',time:30,rest:30,opts:[
-  X('Mountain Climbers','plank',['High plank, drive your knees to your chest','Fast but controlled, hips low']),
+  X('Mountain Climbers','plank',['High plank, drive your knees to your chest','Fast but controlled, hips level with your shoulders']),
   X('Plank Jacks','plank',['Jump your feet in and out']),
   X('High Knees','walk',['Knees to hip height, quick feet']),
   X('Slow Mountain Climbers','plank',['Low impact: step instead of run'])]},
  {sets:3,reps:'10 per side',rest:45,opts:[
   X('Dead Bug','deadbug',['Lower back pressed into the floor','Opposite arm and leg extend slowly','Exhale as you extend']),
-  X('Bicycle Crunches','deadbug',['Elbow to opposite knee, slow','Fully extend the other leg']),
+  X('Bicycle Crunches','deadbug',['Elbow to opposite knee, slow','Stretch the other leg out, lower back stays down']),
   X('Reverse Crunch','legraise',['Roll your hips up toward your chest','Lower slowly']),
   X('Hollow Body Hold','deadbug',['Arms and legs extended, low back flat'])]},
  {sets:3,reps:'30 sec each side',time:30,rest:30,opts:[
@@ -104,10 +104,10 @@ const DAYS_QXEEN=[
  {sets:4,reps:'12',rest:75,opts:[
   X('Goblet Squat','squat',['DB held at your chest, elbows in','Sit down between your hips, chest up','Push your knees out and squeeze your glutes to stand']),
   X('Sumo DB Squat','squat',['Wide stance, toes out','Hits the inner thighs and glutes']),
-  X('Smith Machine Squat','squat',['Feet slightly forward','Full depth']),
-  X('Box Squat','squat',['Sit back to a box, stand up tall'])]},
+  X('Smith Machine Squat','squat',['Feet slightly forward','Go only as deep as your back stays flat']),
+  X('Box Squat','squat',['Sit back to the box, stay tight, stand up tall'])]},
  {sets:3,reps:'12–15',rest:75,opts:[
-  X('Leg Press (feet high & wide)','legpress',['Feet high and wide on the platform puts the focus on the glutes','Lower until your knees are about 90°','Press through your heels']),
+  X('Leg Press (feet high & wide)','legpress',['Feet high and wide on the platform puts the focus on the glutes','Lower until your knees are about 90°','Press through your whole foot, heels down']),
   X('Hack Squat','squat',['Feet high on the platform for glutes']),
   X('Single-Leg Leg Press','legpress',['One foot centered, slow']),
   X('Smith Sumo Squat','squat',['Wide stance, toes out'])]},
@@ -130,11 +130,11 @@ const DAYS_QXEEN=[
   X('Standing Calf Raise','calf',['Full stretch, pause at the top']),
   X('Seated Calf Raise','calf',['Slow and full range']),
   X('Single-Leg Calf Raise','calf',['Hold something for balance']),
-  X('Leg Press Calf Press','calf',['Toes on the edge of the platform'])]}
+  X('Leg Press Calf Press','calf',['Balls of your feet on the bottom edge, heels off'])]}
 ]},
 {d:'Fri',title:'Chest, Back & Arms',slots:[
  {sets:3,reps:'10–12',rest:75,opts:[
-  X('Flat Dumbbell Bench Press','bench',['DBs start over the shoulders','Lower until you feel a deep chest stretch','Press up and slightly together']),
+  X('Flat Dumbbell Bench Press','bench',['DBs start over the shoulders','Lower to chest level, stop sooner if your shoulders hurt','Press up and slightly together']),
   X('Flat Barbell Bench Press','bench',['Shoulder blades pinned back and down','Bar touches lower chest, elbows ~45°','Feet planted, drive the bar up and slightly back']),
   X('Machine Chest Press','bench',['Seat height: handles at mid-chest','Great for pushing near failure safely']),
   X('Smith Machine Bench','bench',['Bar lines up with lower chest','Same setup as barbell, just more stable'])]},
@@ -146,18 +146,18 @@ const DAYS_QXEEN=[
  {sets:3,reps:'12–20',rest:45,opts:[
   X('Cable Lateral Raise','latraise',['Cable at the bottom, cross-body','Constant tension']),
   X('DB Lateral Raise','latraise',['Slight bend in the elbows','Lead with your elbows to shoulder height, not higher','Light weight, slow lower. This gives the toned shoulder look']),
-  X('Seated Lateral Raise','latraise',['Removes swinging and cheating']),
+  X('Seated Lateral Raise','latraise',['Sitting down makes it harder to swing']),
   X('Lean-Away Lateral Raise','latraise',['Hold a pole, lean away, one arm at a time'])]},
  {sets:3,reps:'12–15',rest:45,opts:[
   X('Cable Flyes + Tricep Pushdown (rope)','fly',['SUPERSET: flyes, then pushdowns at the next cable','Flyes: soft elbows, hug a tree, squeeze','Pushdowns: elbows pinned, spread the rope at the bottom']),
-  X('Pec Deck + Straight-Bar Pushdown','seatedfly',['Superset','Slow on the way back on the pec deck']),
-  X('Dumbbell Flyes + Tricep Dips','fly',['Superset','Stop the flyes at a comfortable stretch'])]},
+  X('Pec Deck + Straight-Bar Pushdown','seatedfly',['Superset: on the pushdowns, keep your elbows by your sides','Slow on the way back on the pec deck']),
+  X('Dumbbell Flyes + Tricep Dips','fly',['Superset: on the dips, stop when your upper arms are level','Stop the flyes at a comfortable stretch'])]},
  {sets:3,reps:'12',rest:45,opts:[
-  X('Bench Dips + DB Curl','dip',['SUPERSET: arm toning pair','Dips: hands on the bench behind you, elbows point back','Curls: elbows pinned, slow on the way down']),
+  X('Bench Dips + DB Curl','dip',['SUPERSET: arm toning pair','Dips: elbows point back, stop when they reach 90°','Curls: elbows pinned, slow on the way down']),
   X('Tricep Pushdown + Bicep Curl','curl',['Superset','Elbows pinned at your sides on both']),
-  X('Overhead Tricep Ext + Hammer Curl','curl',['Superset','Full stretch behind the head'])]},
+  X('Overhead Tricep Ext + Hammer Curl','curl',['Superset. Hammer curls: palms facing in, no swinging','Lower behind your head only as far as is comfortable'])]},
  {sets:1,reps:'8 min',time:480,rest:60,opts:[
-  X('Incline Walk (finisher)','walk',['Incline 10–12, steady pace','Cool down and burn a little extra']),
+  X('Incline Walk (finisher)','walk',['Up to incline 10–12 if comfortable, steady pace','Lower the incline and slow down at the end to cool down']),
   X('Stairmaster','walk',['Steady pace']),
   X('Bike (easy pace)','walk',['Easy spin to cool down']),
   X('Outdoor Walk','walk',['Brisk pace'])]}
