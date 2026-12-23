@@ -128,8 +128,8 @@ Bicycle Crunches|deadbug|core|core|body|1||Russian Twists,Dead Bug,Reverse Crunc
 const EX_HOLD = { 'Plank': 40, 'Side Plank': 30, 'Hollow Body Hold': 30, 'Wall Sit': 40, 'Superman Hold': 30 }; // timed holds: seconds per set
 const EX_CUE = { // form cues for the moves the shared library doesn't have
   'Flat Barbell Bench Press': ['Shoulder blades pinned back', 'Bar to lower chest, press up and slightly back'],
-  'Pike Push-Ups': ['Hips high, body in an upside-down V', 'Lower the top of your head toward the floor'],
-  'Pull-Ups': ['Start from a dead hang', 'Pull your chest to the bar, elbows to your sides'],
+  'Pike Push-Ups': ['Hips high, body in an upside-down V', 'Lower your head to a spot just in front of your hands'],
+  'Pull-Ups': ['Start with straight arms, shoulder blades pulled down', 'Pull until your chin clears the bar, elbows toward your sides'],
   'Superman Hold': ['Lie face down, arms overhead', 'Lift arms, chest and legs a few inches and hold'],
   'Bodyweight Squat': ['Feet shoulder width, sit back and down', 'Knees track over your toes'],
   'Wall Sit': ['Back flat on the wall, thighs level with the floor', 'Hold and breathe'],

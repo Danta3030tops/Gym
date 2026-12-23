@@ -285,9 +285,9 @@ renderPRs = function () {
 const DRILLS = {
   jack: ['Jumping jacks', 'Light and bouncy, get the blood moving'], highknees: ['High knees', 'Drive the knees up, stay on the balls of your feet'],
   armcircle: ['Arm circles', 'Small to big circles, switch direction halfway'], pullapart: ['Band pull-aparts', 'No band? Squeeze the shoulder blades with arms out'],
-  catcow: ['Cat-cow', 'Slow, round up then drop and look up'], inchworm: ['Inchworms', 'Walk the hands out to a plank, then back'],
+  catcow: ['Cat-cow', 'Slow: round your back, then arch it gently, eyes forward'], inchworm: ['Inchworms', 'Walk the hands out to a plank, then back'],
   openbook: ['Open book', 'Lie on your side, open the top arm across, switch halfway'], legswing: ['Leg swings', 'Hold something, swing front to back, switch legs halfway'],
-  wgs: ["World's greatest stretch", 'Lunge, hand down, reach the other arm to the sky, switch sides'], bwsquat: ['Bodyweight squats', 'Slow and deep, arms forward'],
+  wgs: ["World's greatest stretch", 'Lunge, far hand down, reach the arm on your front-leg side to the sky, switch sides'], bwsquat: ['Bodyweight squats', 'Slow, arms forward, only as deep as your back stays flat'],
   bridge: ['Glute bridges', 'Squeeze the glutes 1 sec at the top'], hydrant: ['Fire hydrants', 'Knee out to the side, switch halfway'],
   birddog: ['Bird dog', 'Opposite arm and leg, switch each rep'], deadbug: ['Dead bug', 'Lower back pressed down, slow']
 };

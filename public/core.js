@@ -56,7 +56,7 @@ function cleanRoutine(r) {
   return r.filter(d => d && Array.isArray(d.slots)).slice(0, 7).map((d, di) => ({ ...d, d: str(d.d, 12), title: str(d.title, 60), wd: Math.min(7, Math.max(1, safeN(d.wd) || di + 1)),
     slots: d.slots.filter(sl => sl && Array.isArray(sl.opts) && sl.opts.some(Boolean)).slice(0, 20).map(sl => {
       const o = { ...sl, sets: Math.min(10, Math.max(1, safeN(sl.sets) || 1)), reps: str(sl.reps, 30), rest: Math.min(3600, safeN(sl.rest)),
-        opts: sl.opts.filter(Boolean).slice(0, 12).map(x => ({ n: str(x.n, 80), pat: okPat(x.pat) ? x.pat : 'squat', cues: (Array.isArray(x.cues) ? x.cues : []).slice(0, 8).map(c => str(c, 200)) })) };
+        opts: sl.opts.filter(Boolean).slice(0, 12).map(x => ({ n: str(x.n, 80), pat: okPat(x.pat) ? x.pat : 'squat', cues: fixTips(str(x.n, 80), (Array.isArray(x.cues) ? x.cues : []).slice(0, 8).map(c => str(c, 200))) })) };
       if (sl.time) o.time = Math.min(7200, safeN(sl.time)); else delete o.time;
       return o;
     }) }));
