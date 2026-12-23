@@ -32,7 +32,7 @@ try:
             if os.environ.get('SHOTS'): (g or A).wait_for_timeout(350); (g or A).evaluate("document.querySelectorAll('img').forEach(i=>i.loading='eager')"); (g or A).wait_for_timeout(250); (g or A).screenshot(path=os.path.join(os.environ['SHOTS'], n + '.png'), full_page=full)
         def wide(g, what): assert g.evaluate('document.documentElement.scrollWidth <= innerWidth'), what + ' scrolls sideways'
         # before it is set up: the page works, the form is closed
-        A.goto(SITE + '/'); has('Opening soon'); assert A.is_disabled('#go'); has('20% off your first month'); shot('1-soon', False)
+        A.goto(SITE + '/'); has('Opening soon'); assert A.is_disabled('#go'); has('20% off your first month'); has('puts more on the bar, up to 40% off.'); shot('1-soon', False)
         sql('update app_prereg_config set site = $1', SITE)
         # the form
         A.goto(SITE + '/'); has('Get my code'); has('person check'); wide(A, 'the page'); assert not A.is_checked('#news'), 'launch news starts unticked'; assert A.is_checked('[value=lifter]'); assert A.inner_text('#steps').split() == '20% Just you 30% 1 friend 40% 2 friends+'.split(), A.inner_text('#steps'); has('30 days after'); shot('2-form')
