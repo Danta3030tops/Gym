@@ -40,6 +40,7 @@
       async updateUser({ password }) { const d = load(), s = getS(), u = s && d.users.find(x => x.id === s.user.id); if (!u) return { error: { message: 'Not signed in' } }; if (password) u.password = password; save(d); return { data: { user: s.user }, error: null }; }
     };
     async function rpc(name, args) {
+      if (/^app_(admin_)?prereg/.test(name) && window.__preRpc) return JSON.parse(await window.__preRpc(name, JSON.stringify(args || {}), getS().user.id)); // smoke-prereg-app.py: the real database functions
       if (name === 'app_username_free') { const u = String(args.u || '').toLowerCase(); return { data: USER_RE.test(u) && !(load().t.app_profiles || []).some(p => p.username === u), error: null }; }
       /* chats: the same rules as the database functions in supabase-public-schema.sql */
       const d = load(), s = getS(), me = s && s.user.id, T = t => (d.t[t] = d.t[t] || []), ok = v => { save(d); return { data: v, error: null }; }, no = msg => ({ data: null, error: { message: msg } });
