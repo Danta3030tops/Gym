@@ -104,7 +104,7 @@ renderMore = function () { // the avatar at the top of Settings becomes the butt
 /* ---------- group invite links ---------- */
 const GL_RE = /^[0-9a-f]{32}$/, GL_KEY = 'gymp.join';
 const glHas = c => !!c && 'invite' in c;
-const glUrl = tok => location.origin + location.pathname + '?g=' + tok;
+const glUrl = tok => WEB() + '?g=' + tok;
 const _pplInfoSheet = chInfoSheet;
 chInfoSheet = function () {
   _pplInfoSheet(); const c = chConv(CH.open), at = document.querySelector('#sheetin [data-chleave]'); if (!at || !glHas(c)) return;

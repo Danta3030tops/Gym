@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-eGYhCK2GuPoKtcUETfhHdCuQBdQmd6saUjKNjCVPKno=' https://cdn.jsdelivr.net/npm/@supabase/ https://cdnjs.cloudflare.com/ajax/libs/jszip/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://uxxdikfpazjgdipadblt.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://uxxdikfpazjgdipadblt.supabase.co wss://uxxdikfpazjgdipadblt.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fflsnJUTpk9lMMRUjGgb43653pfv8nYPe6IThyvyC9M=' https://cdn.jsdelivr.net/npm/@supabase/ https://cdnjs.cloudflare.com/ajax/libs/jszip/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://uxxdikfpazjgdipadblt.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://uxxdikfpazjgdipadblt.supabase.co wss://uxxdikfpazjgdipadblt.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1b1715">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -899,6 +899,7 @@ body.out #ov{z-index:71}body.out #sheet{z-index:72} /* signed out: a sheet opens
 <script src="../figures.js"></script>
 <script src="../library.js"></script>
 <script src="core.js"></script>
+<script src="pro.js"></script>
 <script src="templates.js"></script>
 <script src="exlib.js"></script>
 <script src="plan.js"></script>
@@ -927,7 +928,7 @@ body.out #ov{z-index:71}body.out #sheet{z-index:72} /* signed out: a sheet opens
 // If one of the app's files didn't arrive (weak signal, or an update landing mid-load), parts of the app are missing and
 // sign-in fails with a cryptic error. Notice it here: load again once, and if it's still broken say so plainly.
 (function () {
-  var miss = ['renderWorkout', 'startFriends', 'startChat', 'startTrainer', 'loadChats', 'enter', 'renderFuel', 'mealsTopHtml', 'bzToggle', 'avSheet', 'startSafety', 'hero'].filter(function (n) { return typeof window[n] !== 'function'; });
+  var miss = ['loadPro', 'renderWorkout', 'startFriends', 'startChat', 'startTrainer', 'loadChats', 'enter', 'renderFuel', 'mealsTopHtml', 'bzToggle', 'avSheet', 'startSafety', 'hero'].filter(function (n) { return typeof window[n] !== 'function'; });
   var K = 'gymp.reloaded', was = null; try { was = sessionStorage.getItem(K); } catch (e) { }
   if (!miss.length) { try { sessionStorage.removeItem(K); } catch (e) { } return; }
   if (!was) { try { sessionStorage.setItem(K, '1'); location.reload(); return; } catch (e) { } }

@@ -1,10 +1,10 @@
 /* Spott: auto progression and plan regeneration for plans made by the generator (plan.js).
    On while settings.plan.gen >= 2 and settings.plan.auto isn't false. A coach editing the plan switches it off (app.js sync),
    because from then on the coach decides the targets. Regenerating the plan switches it back on.
-   TODO(pro): gate on hasPro() once the app has a subscription check (see plan.js). */
+   Pro only: genOn() is false without it, and the buttons are gated in pro.js. */
 'use strict';
-const genOn = () => { const p = S.settings.plan; return !!(p && p.gen >= GEN_AUTO && p.auto !== false); };
-const hasCoach = () => { const c = typeof trCoach === 'function' ? trCoach() : null; return !!(c && c.r && c.r.status === 'accepted'); };
+const genOn = () => { if (!hasPro()) return false; const p = S.settings.plan; return !!(p && p.gen >= GEN_AUTO && p.auto !== false); };
+const hasCoach = () => { const c = typeof trCoach === 'function' ? trCoach() : null; return !!(c && trLive(c.r)); };
 const EX_BY_ID = Object.fromEntries(EX.map(e => [e.n.toLowerCase().replace(/[^a-z0-9]+/g, '-'), e]));
 const progNotes = () => (S.settings.prog = S.settings.prog || {}); // { [exercise id]: { from, at } }: lifts swapped in for a stalled one
 
@@ -66,7 +66,7 @@ const _apRenderMore = renderMore;
 renderMore = function () {
   _apRenderMore(); const at = $('swReset'), card = at && at.closest('.card'); if (!card) return;
   const p = S.settings.plan, coach = hasCoach();
-  const line = coach ? 'Your coach looks after your plan.' : p && p.gen >= GEN_AUTO ? (p.auto === false ? 'Generated for you, then edited by a coach, so targets no longer change on their own.' : 'Generated for you. Targets go up as you hit your reps, and a lift that stalls for 3 weeks is swapped.' + (p.gen < GEN_V ? '<br><b>New:</b> plans now keep each day to one muscle group. Regenerate to get the new layout; your history stays.' : '')) : p ? 'Built from your setup answers.' : 'You wrote this plan yourself.';
+  const line = coach ? 'Your coach looks after your plan.' : p && !hasPro() ? 'Your plan is yours to keep and edit. A new one, and weights that go up on their own, come with Pro.' : p && p.gen >= GEN_AUTO ? (p.auto === false ? 'Generated for you, then edited by a coach, so targets no longer change on their own.' : 'Generated for you. Targets go up as you hit your reps, and a lift that stalls for 3 weeks is swapped.' + (p.gen < GEN_V ? '<br><b>New:</b> plans now keep each day to one muscle group. Regenerate to get the new layout; your history stays.' : '')) : p ? 'Built from your setup answers.' : 'You wrote this plan yourself.';
   card.insertAdjacentHTML('afterend', `<div class="card" id="genCard"><h3>Training plan</h3><div class="muted">${line}</div>
     ${coach ? '' : p ? '<div class="grid2"><button class="btn" data-genre>Regenerate plan</button><button class="btn" data-buildplan>Change my answers</button></div>' : '<button class="btn" data-buildplan>Generate a plan for me</button>'}</div>`);
 };

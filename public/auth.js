@@ -6,15 +6,27 @@ let sb = null, session = null, ME = null, ROUTINE = null, S = blankState();
 const USER_RE = /^[a-z0-9_.]{3,20}$/, EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const AU = { mode: 'in', role: 'user', busy: false, nameT: null, nameOk: null, nameFor: '' };
 
+/* Email links asked for in the iPhone app come back to the website with ?app=1. The website then only says what happened and points back to the app: no setup here,
+   and this browser isn't signed in. The tokens in the address are dropped, except for a new password, which needs them. */
+const MAILTO = () => WEB() + (window.SpottApp ? '?app=1' : ''), APPLINK = 'spottfitness://open'; // the app answers to spottfitness:// (ios/Config/Spott-Info.plist)
+const FROMAPP = (() => {
+  const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1)); if (window.SpottApp || !q.has('app')) return '';
+  const r = h.has('error') || h.has('error_code') ? 'badlink' : !h.has('access_token') ? '' : h.get('type') === 'recovery' ? 'newpw' : 'confirmed';
+  q.delete('app'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + (r === 'newpw' ? location.hash : '')); return r;
+})();
+
 const AU_COPY = {
   in: ['Welcome back', 'Sign in to pick up where you left off.'],
   up: ['Create your account', 'Track your training, add friends, or coach clients.'],
   forgot: ['Reset your password', 'Enter your email and we’ll send you a link to set a new one.'],
   newpw: ['Choose a new password', 'You’re almost back in.'],
-  check: ['Check your email', '']
+  check: ['Check your email', ''],
+  confirmed: ['Email confirmed', 'Go back to the Spott app to finish setting up.'],
+  pwsaved: ['Password changed', 'Go back to the Spott app and sign in with it.'],
+  badlink: ['This link has expired', 'Links only work once. Go back to the Spott app and sign in.']
 };
 function showAuth(mode, note) {
-  AU.mode = mode || 'in'; AU.busy = false;
+  AU.mode = mode || 'in'; AU.busy = false; if (AU.mode !== 'check') WAIT = null;
   document.body.classList.add('out'); $('onb').classList.remove('show'); $('auth').classList.add('show');
   const [title, sub] = AU_COPY[AU.mode]; $('auTitle').textContent = title; $('auSub').textContent = sub;
   $('auSeg').classList.toggle('hide', !(AU.mode === 'in' || AU.mode === 'up'));
@@ -37,6 +49,8 @@ function showAuth(mode, note) {
     ${err}<button class="au-go" id="auGo">Send reset link</button><button type="button" class="au-link" data-aumode="in">Back to sign in</button>`;
   else if (AU.mode === 'newpw') f.innerHTML = `<div class="grp"><label><span>Password</span><input id="auPass" type="password" autocomplete="new-password" placeholder="8 or more characters"></label></div>
     ${err}<button class="au-go" id="auGo">Save password</button>`;
+  else if (AU.mode !== 'check') f.innerHTML = /iPhone/.test(navigator.userAgent) ? `<a class="au-go" href="${APPLINK}">Open Spott</a>` : '';
+  else if (WAIT) f.innerHTML = `${err}<button type="button" class="au-go" id="auWait">I’ve confirmed it</button><button type="button" class="au-link" data-aumode="in">Back to sign in</button>`;
   else f.innerHTML = `${err}<button type="button" class="au-go" data-aumode="in">Back to sign in</button>`;
   $('auFoot').textContent = AU.mode === 'up' ? 'Your email is only used to sign in and to reset your password. Other people see your username, never your email.' : '';
 }
@@ -75,6 +89,23 @@ function checkUsername() {
   }, 350);
 }
 
+/* iPhone app: the confirmation link opens in the browser, so the app waits here and carries on by itself once the email is confirmed.
+   The password is only kept in memory, and only while this screen is open. */
+let WAIT = null;
+function waitConfirm(email, password) {
+  const w = WAIT = { email, password, until: Date.now() + 15 * 60e3, busy: false }, t = setInterval(() => { if (WAIT !== w) clearInterval(t); else if (Date.now() < w.until) tryConfirm(); }, 5000);
+}
+async function tryConfirm(tapped) {
+  const w = WAIT; if (!w || w.busy || document.hidden) return;
+  w.busy = true; const { data, error } = await sb.auth.signInWithPassword({ email: w.email, password: w.password }).then(x => x, e => ({ data: null, error: e })); w.busy = false;
+  if (data && data.session) { if (ME) return; WAIT = null; session = data.session; return enter(); }
+  if (WAIT !== w) return;
+  const m = String(error && error.message || '');
+  if (/invalid login|banned/i.test(m)) w.until = 0; // not a new account after all: stop asking by itself
+  if (tapped) auErr(/not confirmed/i.test(m) ? 'Not confirmed yet. Tap the link in the email first.' : /invalid login/i.test(m) ? 'That didn’t work. If you already have an account, go back and sign in.' : authMsg(m));
+}
+document.addEventListener('visibilitychange', () => tryConfirm()); // back from the mail app
+
 async function submitAuth() {
   if (AU.busy || !sb) return;
   const val = id => ($(id) ? $(id).value : '').trim(), email = val('auEmail').toLowerCase(), pass = $('auPass') ? $('auPass').value : '';
@@ -96,27 +127,29 @@ async function submitAuth() {
       auBusy(true, 'Creating account…');
       const free = await sb.rpc('app_username_free', { u: username }).then(r => r, () => ({ error: true }));
       if (!free.error && free.data === false) { auBusy(false, 'Create account'); return auErr('That username is taken. Pick another.'); }
-      const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: { username, display_name: username, role: AU.role }, emailRedirectTo: location.origin + location.pathname } });
+      const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: { username, display_name: username, role: AU.role }, emailRedirectTo: MAILTO() } });
       if (error) { auBusy(false, 'Create account'); return auErr(authMsg(error.message)); }
-      if (!data.session) return showAuth('check', { ok: true, text: `We sent a confirmation link to ${email}. Tap it, then come back and sign in.` });
+      if (!data.session) { if (window.SpottApp) waitConfirm(email, pass); return showAuth('check', { ok: true, text: `We sent a confirmation link to ${email}. Tap it, then come back ${WAIT ? 'here to set up your account' : 'and sign in'}.` }); }
       session = data.session; await enter();
     } else if (AU.mode === 'forgot') {
       if (!EMAIL_RE.test(email)) return auErr('Enter the email you signed up with.');
       auBusy(true, 'Sending…');
-      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: MAILTO() });
       if (error) { auBusy(false, 'Send reset link'); return auErr(authMsg(error.message)); }
-      showAuth('check', { ok: true, text: `If ${email} has an account, a reset link is on its way. Open it on this phone.` });
+      showAuth('check', { ok: true, text: `If ${email} has an account, a reset link is on its way. ${window.SpottApp ? 'Choose a new password there, then come back and sign in' : 'Open it on this phone'}.` });
     } else if (AU.mode === 'newpw') {
       if (pass.length < 8) return auErr('Use a password with 8 or more characters.');
       auBusy(true, 'Saving…');
       const { error } = await sb.auth.updateUser({ password: pass });
       if (error) { auBusy(false, 'Save password'); return auErr(authMsg(error.message)); }
       await sb.auth.signOut({ scope: 'others' }).catch(() => { }); // whoever had the old password is signed out everywhere else
+      if (FROMAPP) { await sb.auth.signOut({ scope: 'local' }).catch(() => { }); return showAuth('pwsaved'); }
       toast('Password changed'); await enter();
     }
   } catch (e) { auBusy(false); showAuth(AU.mode, { text: authMsg(String(e && e.message || e)) }); }
 }
 $('auth').addEventListener('click', e => {
+  if (e.target.closest('#auWait')) return tryConfirm(true);
   const m = e.target.closest('[data-aumode]'); if (m) return showAuth(m.dataset.aumode);
   const r = e.target.closest('[data-role]'); if (r) { AU.role = r.dataset.role; document.querySelectorAll('[data-role]').forEach(b => b.classList.toggle('on', b === r)); }
 });
@@ -150,6 +183,7 @@ document.addEventListener('click', async e => {
     try { sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'gymp-auth' } }); } catch (e) { sb = null; }
   }
   if (!sb) return showAuth('in');
+  if (FROMAPP && FROMAPP !== 'newpw') return showAuth(FROMAPP);
   sb.auth.onAuthStateChange((ev, s) => {
     if (ev === 'PASSWORD_RECOVERY') { session = s; showAuth('newpw'); }
     else if (ev === 'SIGNED_OUT') { session = null; if (ME) { stopApp(); ME = null; ROUTINE = null; MEALS = null; S = blankState(); showAuth('in'); } }

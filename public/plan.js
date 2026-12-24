@@ -1,7 +1,6 @@
 /* Spott: "Generate a plan for me" and the auto-progression rules. Pure functions, no screen code, so dev/tests/unit-plan.py can test them.
    Uses EX / exMeta from exlib.js and WD_NAMES, LIB, libFind, fitsEquip from templates.js / library.js.
-   TODO(pro): the generator and auto progression are Pro features (see the pricing spec). There's no subscription check in the app yet;
-   when hasPro() exists, gate generatePlan's callers (onboard.js 'plan' step, Settings → Generate a plan, Regenerate) and autoplan.js on it. */
+   Pro: the buttons that lead to generatePlan are gated in pro.js, and autoplan.js checks hasPro(). Onboarding needs no check: a new account always has its free days. */
 'use strict';
 const GEN_V = 3; // settings.plan.gen: 3 = every day keeps to its own muscles (2 = the first generator, with full-body days; older plans came from buildRoutine in templates.js)
 const GEN_AUTO = 2; // auto progression works on plans from generator 2 on

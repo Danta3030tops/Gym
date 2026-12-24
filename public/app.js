@@ -402,15 +402,15 @@ function lineChart(pts, opts = {}) {
     ${pts.length < 40 ? pts.map(p => `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="3" fill="${TH.txt}"/>`).join('') : ''}</svg>`;
 }
 function exHistSheet(si) {
-  const ex = exOf(cur, si), id = exId(ex), h = sessions(id);
+  const ex = exOf(cur, si), id = exId(ex), h = sessions(id), pro = hasPro();
   let body = '<div class="muted" style="padding:30px 0;text-align:center">Nothing logged yet. Tick off some sets and your progress shows up here.</div>';
   if (h.length) {
     const timed = h.some(x => x.timed), pts = h.map(x => ({ x: x.t, y: Math.max(...x.sets.map(s => timed ? +s.r || 0 : +s.w || 0)) }));
     const best = Math.max(...pts.map(p => p.y)), first = pts[0].y;
-    body = `<div class="stats"><div class="stat"><b>${best}</b><span>Best ${timed ? 'secs' : unit()}</span></div><div class="stat"><b class="${best > first ? 'up' : ''}">${best - first >= 0 ? '+' : ''}${best - first}</b><span>Since start</span></div><div class="stat"><b>${h.length}</b><span>Sessions</span></div></div>` +
+    const graphs = `<div class="stats"><div class="stat"><b>${best}</b><span>Best ${timed ? 'secs' : unit()}</span></div><div class="stat"><b class="${best > first ? 'up' : ''}">${best - first >= 0 ? '+' : ''}${best - first}</b><span>Since start</span></div><div class="stat"><b>${h.length}</b><span>Sessions</span></div></div>` +
       lineChart(pts, { title: timed ? 'Longest set each session (sec)' : 'Heaviest set each session' }) +
-      (!timed && pts.some(p => p.y) ? (() => { const ep = h.map(x => ({ x: x.t, y: Math.round(Math.max(...x.sets.map(s => e1rm(+s.w || 0, +s.r || 0)))) })).filter(p => p.y); return ep.length ? `<div class="e1note">Estimated 1-rep max <b>${ep[ep.length - 1].y} ${unit()}</b> <span>best ${Math.max(...ep.map(p => p.y))}</span></div>` + lineChart(ep, { title: 'Estimated 1-rep max (from your best set each session)' }) : ''; })() : '') +
-      `<div style="margin-top:8px">` + h.slice().reverse().slice(0, 15).map(x => `<div class="hrow"><span>${fmtDw(new Date(x.t))}</span><b>${x.sets.map(s => fmtSet(x.timed, s)).join(' · ')}</b></div>`).join('') + `</div>`;
+      (pro && !timed && pts.some(p => p.y) ? (() => { const ep = h.map(x => ({ x: x.t, y: Math.round(Math.max(...x.sets.map(s => e1rm(+s.w || 0, +s.r || 0)))) })).filter(p => p.y); return ep.length ? `<div class="e1note">Estimated 1-rep max <b>${ep[ep.length - 1].y} ${unit()}</b> <span>best ${Math.max(...ep.map(p => p.y))}</span></div>` + lineChart(ep, { title: 'Estimated 1-rep max (from your best set each session)' }) : ''; })() : ''), list = h.filter(x => !weekLocked(x.wk)).reverse().slice(0, 15);
+    body = (pro ? graphs : lockBlur('progress', graphs)) + `<div style="margin-top:8px">` + list.map(x => `<div class="hrow"><span>${fmtDw(new Date(x.t))}</span><b>${x.sets.map(s => fmtSet(x.timed, s)).join(' · ')}</b></div>`).join('') + `</div>`;
   }
   openSheet(`<h3>${esc(ex.n)}</h3><div class="sub">Weight progress over time</div>${body}`);
 }
@@ -517,9 +517,9 @@ function weekStats(wk) {
 function renderWeeks() {
   const weeks = Object.keys(S.logs).filter(wk => weekStats(wk).sets > 0).sort().reverse();
   const totalSets = weeks.reduce((a, w) => a + weekStats(w).sets, 0);
-  histHero(weeks.length ? `${weeks.length} week${weeks.length === 1 ? '' : 's'}` : 'Nothing yet', weeks.length ? `${totalSets.toLocaleString()} sets logged` : 'Every week you train is kept here'); let h = '';
+  const old = weeks.filter(weekLocked); histHero(weeks.length ? `${weeks.length} week${weeks.length === 1 ? '' : 's'}` : 'Nothing yet', weeks.length ? `${totalSets.toLocaleString()} sets logged` : 'Every week you train is kept here'); let h = '';
   if (!weeks.length) h += `<div class="card muted">Nothing here yet. Each week you train gets saved here automatically, and a fresh week starts every Monday.</div>`;
-  h += weeks.map((wk, idx) => {
+  h += weeks.filter(wk => !weekLocked(wk)).map((wk, idx) => {
     const st = weekStats(wk), s = parseDk(wk), e = addDays(s, 6), W = S.logs[wk];
     const bw = Object.keys(S.body).filter(d => !S.body[d].del && d >= wk && d <= dk(e)).map(d => +S.body[d].w).filter(Boolean);
     const days = Object.keys(W).map(Number).sort((a, b) => a - b).map(di => {
@@ -534,6 +534,7 @@ function renderWeeks() {
       <div class="dots">${DAYS.map((_, i) => `<i class="${dayAny(wk, i) ? 'on' : ''}"></i>`).join('')}</div></button>
       <div class="body">${days}</div></div>`;
   }).join('');
+  if (old.length) h += lockCard('history', old.length === 1 ? '1 older week' : `${old.length} older weeks`, `Your older weeks are saved. Free shows the last ${proLim('weeks', 4)}.`);
   $('histBody').innerHTML = h;
 }
 
@@ -542,7 +543,7 @@ const POSES = ['front', 'side', 'back'];
 const bodyList = () => Object.keys(S.body).filter(d => !S.body[d].del && S.body[d].w !== '' && S.body[d].w != null).sort();
 const photoMeta = (m, p) => { const x = (S.photos[m] || {})[p]; return x && !x.del ? x : null; };
 async function renderBody() {
-  const list = bodyList(), today = dk(new Date()), mk = monthKey(new Date());
+  const list = bodyList(), today = dk(new Date()), mk = monthKey(new Date()), pro = hasPro();
   const pts = list.map(d => ({ x: parseDk(d).getTime(), y: +S.body[d].w }));
   const last = pts[pts.length - 1], first = pts[0];
   const ago30 = (() => { const cut = Date.now() - 30 * 864e5; const p = pts.filter(p => p.x <= cut).pop(); return p; })();
@@ -551,30 +552,30 @@ async function renderBody() {
   const te = S.body[today] && !S.body[today].del ? S.body[today] : {};
   const haveThisMonth = POSES.some(p => photoMeta(mk, p));
   hero('body', { left: 'Body', title: last ? `${last.y} ${unit()}` : 'Body', sub: last ? 'Last weighed ' + fmtD(new Date(last.x), { weekday: 'short', month: 'short', day: 'numeric' }) : 'Weight, measurements, photos' }); let h = '';
-  if (!haveThisMonth) h += `<div class="banner"><b>${fmtMonth(mk)} check-in is due.</b> Add your front, side and back photos below. Same spot, same lighting and same time of day each month makes the comparison honest.</div>`;
+  if (!haveThisMonth) h += `<div class="banner"><b>${fmtMonth(mk)} check-in is due.</b> ${pro ? 'Add your front, side and back photos below.' : 'Add this month’s photo below.'} Same spot, same lighting and same time of day each month makes the comparison honest.</div>`;
   h += `<div class="card"><h3>Log body stats</h3>
     <div class="grid2"><label class="fld">Date<input type="date" id="bDate" value="${today}" max="${today}"></label>
     <label class="fld">Weight (${unit()})<input id="bW" inputmode="decimal" value="${esc(te.w ?? '')}" placeholder="e.g. 175"></label>
-    <label class="fld">Waist (in)<input id="bWaist" inputmode="decimal" value="${esc(te.waist ?? '')}" placeholder="optional"></label>
+    ${!pro ? '' : `<label class="fld">Waist (in)<input id="bWaist" inputmode="decimal" value="${esc(te.waist ?? '')}" placeholder="optional"></label>
     <label class="fld">Body fat %<input id="bBf" inputmode="decimal" value="${esc(te.bf ?? '')}" placeholder="optional"></label>
     <label class="fld">Chest (in)<input id="bChest" inputmode="decimal" value="${esc(te.chest ?? '')}" placeholder="optional"></label>
     <label class="fld">Arms (in)<input id="bArms" inputmode="decimal" value="${esc(te.arms ?? '')}" placeholder="optional"></label>
     <label class="fld">Thighs (in)<input id="bThighs" inputmode="decimal" value="${esc(te.thighs ?? '')}" placeholder="optional"></label>
-    <label class="fld">Hips / glutes (in)<input id="bHips" inputmode="decimal" value="${esc(te.hips ?? '')}" placeholder="optional"></label></div>
+    <label class="fld">Hips / glutes (in)<input id="bHips" inputmode="decimal" value="${esc(te.hips ?? '')}" placeholder="optional"></label>`}</div>
     <label class="fld" style="margin-top:10px">Note<input id="bNote" value="${esc(te.note ?? '')}" placeholder="optional, e.g. slept badly"></label>
     <button class="btn acc" id="bSave">Save</button></div>`;
-  h += `<div class="card"><h3>Weight trend</h3>
+  h += `<div class="card"><h3>${pro ? 'Weight trend' : 'Your weight'}</h3>
     <div class="stats"><div class="stat"><b>${last ? last.y : '—'}</b><span>Current ${unit()}</span></div><div class="stat"><b>${sg(dlt(last, ago30))}</b><span>30 days</span></div><div class="stat"><b>${sg(dlt(last, first))}</b><span>Since start</span></div></div>
-    ${pts.length ? lineChart(pts, { title: `Bodyweight (${unit()})` }) : '<div class="muted">Log your weight a few times a week (same time, ideally in the morning) to see a trend.</div>'}
-    ${list.length ? `<div style="margin-top:8px">${list.slice().reverse().slice(0, 12).map(d => { const b = S.body[d]; return `<div class="hrow"><span>${fmtDw(parseDk(d))}</span><b>${esc(b.w)} ${unit()}${b.waist ? ` · W ${esc(b.waist)}"` : ''}${b.hips ? ` · H ${esc(b.hips)}"` : ''}${b.bf ? ` · ${esc(b.bf)}%` : ''}</b><button class="x" data-bdel="${esc(d)}">✕</button></div>${b.note ? `<div class="muted" style="font-size:12px;margin:-4px 0 6px 2px">${esc(b.note)}</div>` : ''}`; }).join('')}${list.length > 12 ? `<div class="muted" style="font-size:12px;padding-top:6px">+ ${list.length - 12} older entries (all included in export)</div>` : ''}</div>` : ''}
+    ${!pro && pts.length ? '' : pts.length ? lineChart(pts, { title: `Bodyweight (${unit()})` }) : '<div class="muted">Log your weight a few times a week (same time, ideally in the morning) to see a trend.</div>'}
+    ${list.length ? `<div style="margin-top:8px">${list.filter(d => !weekLocked(weekKeyOf(parseDk(d)))).reverse().slice(0, 12).map(d => { const b = S.body[d]; return `<div class="hrow"><span>${fmtDw(parseDk(d))}</span><b>${esc(b.w)} ${unit()}${b.waist ? ` · W ${esc(b.waist)}"` : ''}${b.hips ? ` · H ${esc(b.hips)}"` : ''}${b.bf ? ` · ${esc(b.bf)}%` : ''}</b><button class="x" data-bdel="${esc(d)}">✕</button></div>${b.note ? `<div class="muted" style="font-size:12px;margin:-4px 0 6px 2px">${esc(b.note)}</div>` : ''}`; }).join('')}${list.length > 12 ? `<div class="muted" style="font-size:12px;padding-top:6px">+ ${list.length - 12} older entries (all included in export)</div>` : ''}</div>` : ''}
   </div>`;
-  h += measureCard();
+  h += pro ? measureCard() : lockCard('body', 'Graph and measurements', 'Your weight over time, waist, chest, arms and more, and before and after photos.');
   // photos
   const months = Object.keys(S.photos).filter(m => POSES.some(p => photoMeta(m, p))).sort().reverse();
   const avgW = m => { const ws = list.filter(d => d.startsWith(m)).map(d => +S.body[d].w); return ws.length ? (ws.reduce((a, b) => a + b, 0) / ws.length).toFixed(1) + ' ' + unit() : ''; };
   h += `<div class="card"><h3>Monthly photo check-in</h3><div class="muted" style="margin-bottom:10px">${fmtMonth(mk)}: tap a slot to add or replace a photo.</div>
     <div class="poses">${POSES.map(p => slotHtml(mk, p, true)).join('')}</div>`;
-  if (months.length > 1) {
+  if (pro && months.length > 1) {
     const a = months[months.length - 1], b = months[0];
     h += `<h3 style="margin-top:16px">Compare</h3><div class="grid2"><label class="fld">From<select id="cA">${months.map(m => `<option value="${m}" ${m === a ? 'selected' : ''}>${fmtMonth(m)}</option>`).join('')}</select></label><label class="fld">To<select id="cB">${months.map(m => `<option value="${m}" ${m === b ? 'selected' : ''}>${fmtMonth(m)}</option>`).join('')}</select></label></div>
       <div class="chips"><button class="chip ${cmpMode === 'side' ? 'on' : ''}" data-cmpmode="side">Side by side</button><button class="chip ${cmpMode === 'slider' ? 'on' : ''}" data-cmpmode="slider">⟷ Slider</button></div><div class="chips" id="cPose">${POSES.map((p, i) => `<button class="chip ${i === 0 ? 'on' : ''}" data-cpose="${p}">${p[0].toUpperCase() + p.slice(1)}</button>`).join('')}</div><div class="cmp" id="cmp"></div>`;
@@ -583,7 +584,7 @@ async function renderBody() {
   h += `</div>`;
   $('body').innerHTML = h;
   hydratePhotos();
-  if (months.length > 1) renderCompare();
+  if (pro && months.length > 1) renderCompare();
 }
 function slotHtml(m, p, editable) {
   const meta = photoMeta(m, p);
@@ -657,7 +658,7 @@ function renderMore() {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone, nm = ME.display_name || ME.username;
   hero('more', { left: '@' + esc(ME.username), title: 'Settings', sub: 'Account, backups and how the app works' }); let h = '';
   h += `<div class="card"><div class="hello" style="margin:0 0 10px"><div class="lv-av">${esc(initials(nm))}</div><div><b>${esc(nm)}</b><span>@${esc(ME.username)}${ME.role === 'trainer' ? ' · Coach' : ''}</span></div></div>
-    <div class="muted">${esc(session.user.email || '')}<br>${lastSync ? 'Last synced ' + new Date(lastSync).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'Not synced yet'}</div>
+    <div class="muted">${esc(session.user.email || '')}<br>${lastSync ? 'Last synced ' + new Date(lastSync).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'Not synced yet'}</div>${proRowHtml()}
     <div class="grid2"><button class="btn acc" id="syncNow">Sync now</button><button class="btn" id="signOut">Sign out</button></div></div>`;
   // export
   h += `<div class="card"><h3>Export &amp; backup</h3><div class="muted">Download everything you've ever logged. The full backup can be imported back in on any phone.</div>
@@ -857,7 +858,8 @@ document.addEventListener('click', async e => {
   if (t.id === 'bSave') {
     const date = $('bDate').value || dk(new Date()), w = $('bW').value.trim();
     if (!w) return toast('Enter your weight first');
-    S.body[date] = { w: +w, waist: $('bWaist').value.trim(), bf: $('bBf').value.trim(), chest: $('bChest').value.trim(), arms: $('bArms').value.trim(), thighs: $('bThighs').value.trim(), hips: $('bHips').value.trim(), note: $('bNote').value.trim(), u: Date.now() };
+    const was = S.body[date] && !S.body[date].del ? S.body[date] : {}, val = (id, k) => ($(id) ? $(id).value.trim() : was[k] ?? ''); // measurements aren't on screen without Pro: keep what's saved
+    S.body[date] = { w: +w, waist: val('bWaist', 'waist'), bf: val('bBf', 'bf'), chest: val('bChest', 'chest'), arms: val('bArms', 'arms'), thighs: val('bThighs', 'thighs'), hips: val('bHips', 'hips'), note: val('bNote', 'note'), u: Date.now() };
     save(); renderBody(); toast('Saved for ' + fmtD(parseDk(date), { weekday: 'short', month: 'short', day: 'numeric' })); return;
   }
   if (d.bdel) { S.body[d.bdel] = { del: true, u: Date.now() }; save(); renderBody(); return; }
@@ -885,7 +887,7 @@ document.addEventListener('change', e => {
   if (d.tgt !== undefined) { const id = exId(exOf(cur, +d.tgt)); const v = e.target.value.trim(); if (v === '') delete S.settings.targets[id]; else S.settings.targets[id] = +v; touchSettings(); renderWorkout(); return; }
   if (d.w || d.r || d.w2 || d.r2) { const [si, i] = (d.w || d.r || d.w2 || d.r2).split(':').map(Number); if (setsOf(curWeek, cur, exId(exOf(cur, si)))[i]) { const { w, r, w2, r2 } = readRow(si, i); logSet(si, i, w, r, w2, r2); } return; }
   if (e.target.id === 'cA' || e.target.id === 'cB') renderCompare();
-  if (e.target.id === 'bDate') { const b = S.body[e.target.value]; const v = b && !b.del ? b : {}; $('bW').value = v.w ?? ''; $('bWaist').value = v.waist ?? ''; $('bBf').value = v.bf ?? ''; $('bChest').value = v.chest ?? ''; $('bArms').value = v.arms ?? ''; $('bThighs').value = v.thighs ?? ''; $('bHips').value = v.hips ?? ''; $('bNote').value = v.note ?? ''; }
+  if (e.target.id === 'bDate') { const b = S.body[e.target.value]; const v = b && !b.del ? b : {}; for (const [id, k] of [['bW', 'w'], ['bWaist', 'waist'], ['bBf', 'bf'], ['bChest', 'chest'], ['bArms', 'arms'], ['bThighs', 'thighs'], ['bHips', 'hips'], ['bNote', 'note']]) if ($(id)) $(id).value = v[k] ?? ''; }
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || appOff()) return;
@@ -897,6 +899,7 @@ document.addEventListener('pointerdown', () => keepAwake());
 
 /* ================= start / stop (called by auth.js) ================= */
 function startApp() {
+  startPro();
   curWeek = weekKeyOf(new Date()); applyTheme(ME.color);
   if (typeof applyRoutine === 'function') applyRoutine(); cur = todayIdx();
   document.body.classList.remove('out'); showTab('workout'); showRestFor(); keepAwake(); if (typeof cafPaint === 'function') cafPaint();
@@ -904,6 +907,7 @@ function startApp() {
   if (typeof startFriends === 'function') startFriends();
 }
 function stopApp() {
+  stopPro();
   if (typeof stopFriends === 'function') stopFriends();
   clearTimeout(syncT); clearTimeout(rGoT); clearInterval(rInt); rInt = null; for (const k in RT) delete RT[k];
   $('rest').classList.remove('show', 'go');

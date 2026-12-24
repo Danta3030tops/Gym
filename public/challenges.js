@@ -68,6 +68,11 @@ function clSheet(fid) {
     <div class="chideas">${CL_IDEAS.map(i => `<button class="chip" data-clidea="${esc(i)}">${esc(i)}</button>`).join('')}</div>
     <div class="grid2" style="margin-top:14px"><button class="btn acc" data-clsave>${ex ? 'Save challenge' : 'Send challenge'}</button>${ex ? '<button class="btn ghost" data-cloff>End challenge</button>' : '<button class="btn" data-sheetclose>Cancel</button>'}</div>`);
 }
+function clEndSheet(fid) { // without Pro: joining and ending are free, setting one up isn't
+  const c = clOn(fid); if (!c) return; CLD = { fid, type: c.type, n: c.n || 4, stake: c.stake || '' };
+  openSheet(`<h3>${clType(c.type).t} with ${esc(frName(FR.profs[fid]))}</h3><div class="sub">You can play along for free. Changing it or starting a new one comes with Pro.</div>
+    <button class="btn acc" data-sheetclose>Keep going</button><button class="btn" data-pro="challenge">Unlock with Pro</button><button class="btn ghost" data-cloff>End challenge</button>`);
+}
 async function clSave(off) {
   const d = CLD; if (!d || !isFriend(d.fid) || chOffline()) return; // the friend has to hear about it, so this needs a connection
   const prev = clAll()[d.fid] || {}, now = Date.now(), n = d.type === 'team' ? d.n : null, same = !prev.off && prev.type === d.type && (prev.n || null) === n;
@@ -89,7 +94,7 @@ function clAdopt(rows) {
 document.addEventListener('click', e => {
   if (appOff()) return; const t = e.target.closest('[data-clnew],[data-cledit],[data-clwith],[data-cltype],[data-cln],[data-clidea],[data-clsave],[data-cloff]'); if (!t) return; const d = t.dataset;
   if (d.clnew !== undefined) { CLD = null; return clSheet(); }
-  if (d.cledit) { CLD = null; return clSheet(d.cledit); }
+  if (d.cledit) { CLD = null; return hasPro() ? clSheet(d.cledit) : clEndSheet(d.cledit); }
   if (!CLD) return;
   if (d.clwith) { CLD = null; return clSheet(d.clwith); }
   if (d.cltype) { CLD.type = d.cltype; CLD.stake = $('clStake').value; return clSheet(CLD.fid); }

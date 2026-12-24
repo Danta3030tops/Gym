@@ -128,6 +128,7 @@ function renderMuscles() {
   const behind = rows.filter(r => r.v < r.t * .5 && ['chest', 'upperback', 'lats', 'shoulders', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes', 'abs'].includes(r.k) && mmWeek === 0);
   histHero('Muscles', 'Hard sets per muscle ' + (mmWeek ? 'last week' : 'this week')); let h = `
     <div class="seg">${[[0, 'This week'], [1, 'Last week']].map(([v, l]) => `<button class="${mmWeek === v ? 'on' : ''}" data-mmwk="${v}">${l}</button>`).join('')}</div>`;
+  if (!hasPro()) { $('histBody').innerHTML = `<div class="card mmcard">${lockBlur('muscles', bodySVG(tot))}</div>` + '<div class="foot">Sets per muscle every week, and which ones are behind.</div>'; return; }
   h += `<div class="card mmcard">${bodySVG(tot)}<div class="mmleg"><span><i class="mm l1"></i>Started</span><span><i class="mm l2"></i>Building</span><span><i class="mm l3"></i>On target</span><span><i class="mm l4"></i>Above</span></div></div>`;
   if (behind.length && Object.keys(tot).length) h += `<div class="card mmtip">Behind this week: <b>${behind.slice(0, 3).map(r => r.n).join(', ')}</b>. Tap a muscle to see what hit it.</div>`;
   h += `<div class="card"><h3>Sets per muscle</h3><div class="mmrows">${rows.map(r => `<button class="mmrow" data-mus="${r.k}"><span>${r.n}</span><div class="mmbar"><i data-gb="m-${r.k}" style="width:${Math.min(100, r.v / r.t * 100)}%" class="${r.v >= r.t ? 'full' : ''}"></i><em style="left:${Math.min(100, 100 / 1.3)}%"></em></div><b>${r.v || '·'}<small>/${r.t}</small></b></button>`).join('')}</div>
@@ -144,7 +145,7 @@ function muscleSheet(m) {
 document.body.insertAdjacentHTML('beforeend', `<div id="effort" class="hide" role="dialog" aria-label="How hard was that set"><span>Reps left in the tank?</span><div>${['0', '1', '2', '3+'].map((l, i) => `<button data-rir="${i}">${l}</button>`).join('')}</div><button class="efx" data-rirx aria-label="Skip">✕</button></div>`);
 let effT = null, effFor = null;
 function askEffort(si, i) {
-  if (S.settings.askEffort === false || DAYS[cur].slots[si].time) return;
+  if (!hasPro() || S.settings.askEffort === false || DAYS[cur].slots[si].time) return;
   effFor = { wk: curWeek, di: cur, id: exId(exOf(cur, si)), i };
   const el = $('effort'); el.classList.remove('hide'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
   clearTimeout(effT); effT = setTimeout(hideEffort, 9000);
@@ -274,7 +275,7 @@ function strengthSheet(id) {
 }
 const _renderPRs = renderPRs;
 renderPRs = function () {
-  _renderPRs();
+  _renderPRs(); if (!hasPro()) return;
   const rows = strengthRows(); if (!rows.length) return;
   const card = document.createElement('div'); card.className = 'card';
   card.innerHTML = `<h3>Strength trend <small class="muted">est. 1-rep max</small></h3>${rows.map(r => `<button class="strow" data-strength="${esc(r.id)}"><b>${esc(r.n)}</b>${spark(r.pts)}<span>${r.now}<small> ${unit()}</small><i class="${r.ch > 0 ? 'up' : r.ch < 0 ? 'down' : ''}">${r.ch > 0 ? '▲' + r.ch : r.ch < 0 ? '▼' + (-r.ch) : '='}</i></span></button>`).join('')}`;

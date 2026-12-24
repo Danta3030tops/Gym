@@ -128,7 +128,7 @@ function adminHtml() {
     ${rep.map(r => `<div class="pv"><div class="pv-h"><b>@${esc(r.name)}</b><span>${esc((SF_WHY.find(w => w[0] === r.why) || ['', ''])[1])} · ${esc(frAgo(r.created_at))}</span></div>${r.said ? `<p style="margin:4px 0">“${esc(r.said)}”</p>` : ''}
       <div class="muted">${r.note ? esc(r.note) + '<br>' : ''}Reported by ${r.by_name ? '@' + esc(r.by_name) : 'a deleted account'}</div>
       <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px"><button class="chip" data-sfact="none:${+r.id}">Nothing wrong</button>${r.msg_id ? `<button class="chip" data-sfact="delete:${+r.id}">Delete message</button>` : ''}<button class="chip" data-sfact="photo:${+r.id}">Remove photo</button><button class="chip" data-sfact="suspend:${+r.id}" style="color:var(--bad)">Suspend</button></div></div>`).join('')}
-    ${su.length ? `<h3 style="margin-top:14px">Suspended</h3>${su.map(p => `<div class="hrow"><span>@${esc(p.name)}</span><button class="chip" data-sflift="${esc(p.id)}">Lift</button></div>`).join('')}` : ''}</div>`;
+    ${su.length ? `<h3 style="margin-top:14px">Suspended</h3>${su.map(p => `<div class="hrow"><span>@${esc(p.name)}</span><button class="chip" data-sflift="${esc(p.id)}">Lift</button></div>`).join('')}` : ''}${proTryHtml()}</div>`;
 }
 async function sfAdmin(fn, args, msg) {
   if (SF.busy || chOffline()) return; SF.busy = true; const r = await chRpc(fn, args); SF.busy = false;
@@ -172,7 +172,7 @@ function startSafety() { Object.assign(SF, { ready: false, blocks: cacheGet('gym
 function stopSafety() { Object.assign(SF, { ready: false, blocks: [], admin: false, box: null, busy: false, for: null }); }
 
 /* ---------- Spott has moved (config.js movedTo): people on the old address save everything, then open the new one and sign in there ---------- */
-const movedTo = () => { try { const u = new URL((window.GYM_PUBLIC_CONFIG || {}).movedTo || ''); return u.protocol === 'https:' && u.origin !== location.origin ? u : null; } catch (e) { return null; } };
+const movedTo = () => { if (window.SpottApp) return null; try { const u = new URL((window.GYM_PUBLIC_CONFIG || {}).movedTo || ''); return u.protocol === 'https:' && u.origin !== location.origin ? u : null; } catch (e) { return null; } };
 function movedSheet() {
   const u = movedTo(); if (!u) return; const t = localStorage.getItem(GL_KEY) || '', g = GL_RE.test(t) ? '?g=' + t : ''; // an unused group invite goes along (people.js keeps it there)
   openSheet(`<h3>Spott has moved</h3><div class="sub">It now lives at <b>${esc(u.host)}</b>. Open it there, sign in with the same details, and add it to your Home Screen. Your workouts and plan come with you.</div>

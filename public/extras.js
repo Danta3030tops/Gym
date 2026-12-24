@@ -149,6 +149,7 @@ function autoSuggest(sl, last, id) {
   const top = repTop(sl.reps), low = repLow(sl.reps), maxW = Math.max(...last.sets.map(s => +s.w || 0));
   if (!maxW) return { w: '', html: '' };
   if (dl) { const w = roundW(maxW * .6); return { w, html: `<div class="sug">Deload week<br>→ ${w} ${unit()} (60%)</div>`, deload: true }; }
+  if (!hasPro()) return { w: '', html: '' }; // last time's weight is filled in; working out the next one is Pro
   const base = baseRoutine()[cur] && baseRoutine()[cur].slots.find(x => x.reps === sl.reps) || sl;
   let w = maxW, html;
   const prev = sessions(id).filter(x => !(x.wk === curWeek && x.di === cur));
@@ -347,10 +348,12 @@ function renderNudges() {
   if (isDeload(curWeek)) lines.push(`<div class="banner"><b>Deload week.</b> Half the sets at about 60% weight, so your joints and nervous system recover and you come back stronger. <button class="chip" data-deload="off">End deload</button></div>`);
   else { const n = consecutiveTrainingWeeks(); if (n >= 6) lines.push(`<div class="banner"><b>${n} straight weeks of training.</b> A lighter deload week now helps you keep progressing. <button class="chip" data-deload="on">Make this a deload week</button></div>`); }
   if (!me.todayTitle && ti >= 0 && ti !== cur) lines.push(`<button class="nud" data-day="${ti}">Today is <b>${esc(DAYS[ti].title)}</b>${CHEV}</button>`);
+  if (proTrial() && proTrial() <= 2) lines.push(`<button class="nud" data-pro="trial">${proTrial() === 1 ? 'Last day of free Pro' : '2 days of free Pro left'}${CHEV}</button>`);
   el.innerHTML = lines.join('');
 }
 function renderPRs() {
   const { prs, best } = prScan(S);
+  if (!hasPro()) { histHero('Records', prs.length ? `${prs.length} record${prs.length === 1 ? '' : 's'} hit so far` : 'Your best lifts'); $('histBody').innerHTML = lockCard('records', 'Your records', 'Your best lifts, your estimated 1-rep max and how your strength moves over time.'); return; }
   const ids = Object.keys(best).sort((a, b) => best[a].n.localeCompare(best[b].n));
   histHero('Records', prs.length ? `${prs.length} record${prs.length === 1 ? '' : 's'} hit so far` : 'Your first one is waiting'); let h = '<div id="prTop"></div>';
   if (!ids.length) h += `<div class="card muted">Log a few sessions and your best lifts show up here. Beat one and you'll know about it 🏆</div>`;
@@ -534,6 +537,7 @@ function ring(val, goal, label, unitLbl, k) { // one macro: the number, what it'
   return `<div class="mac"><b>${val.toLocaleString()}${unitLbl ? `<small> ${unitLbl}</small>` : ''}</b><span>${label}${goal ? ` <em>/ ${goal.toLocaleString()}</em>` : ''}</span><div class="gb"><i data-gb="${k}" style="width:${goal ? Math.min(100, val / goal * 100) : 0}%"></i></div></div>`;
 }
 function renderFuel() {
+  if (!hasPro()) { hero('fuel', { left: 'Fuel', title: 'Fuel', sub: 'Food, water, steps and cardio' }); $('fuel').innerHTML = lockCard('food', 'Your food, sorted', Object.keys(S.fuel || {}).length ? 'Meals, macros, water, steps and cardio. Everything you logged is still here.' : 'Log meals, hit your macros, plan the week and keep up with water, steps and cardio.'); return; }
   const g = goals(), f = fuelOf(fuelDate), d = parseDk(fuelDate), isToday = fuelDate === todayKey();
   const wk = weekKeyOf(d), wkEnd = dk(addDays(parseDk(wk), 6));
   const wCardio = workoutCardioMin(wk, wkEnd); let cardioWeek = wCardio;
@@ -709,7 +713,7 @@ function moreExtras() {
     <div class="hrow"><span>Ask how hard each set felt (smarter weight jumps)</span><button class="chip ${S.settings.askEffort !== false ? 'on' : ''}" data-askeffort>${S.settings.askEffort !== false ? 'On' : 'Off'}</button></div>
     <div class="hrow"><span>Auto-fill suggested weights</span><button class="chip ${af ? 'on' : ''}" data-autofill>${af ? 'On' : 'Off'}</button></div>
     <div class="hrow"><span>Deload this week (half sets, ~60%)</span><button class="chip ${isDeload(curWeek) ? 'on' : ''}" data-deload="${isDeload(curWeek) ? 'off' : 'on'}">${isDeload(curWeek) ? 'On' : 'Off'}</button></div>
-    <div class="muted" style="font-size:12px;margin-top:6px">Health apps: web apps can't connect to Apple Health, and Google has shut down Google Fit's API. Use the CSV exports below to move your data anywhere.</div></div>`;
+    ${window.SpottApp ? '' : "<div class=\"muted\" style=\"font-size:12px;margin-top:6px\">Health apps: web apps can't connect to Apple Health, and Google has shut down Google Fit's API. Use the CSV exports below to move your data anywhere.</div>"}</div>`;
 }
 
 

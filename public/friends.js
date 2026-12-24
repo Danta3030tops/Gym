@@ -39,6 +39,7 @@ function frBadge() {
 }
 function frPaint() { frBadge(); if (!appOff() && tab === 'friends') renderFriends(); trPaint(); }
 function renderFriends() {
+  if (CH.open && chConv(CH.open) && chLocked(chConv(CH.open))) CH.open = null; // Pro ended while this was open
   if (CH.open && chConv(CH.open)) return renderThread(); // an open conversation takes over the tab
   const inc = frIncoming(), out = frOutgoing(), acc = frAccepted(), off = !navigator.onLine, unread = chUnreadCount();
   if (!FR.seg) FR.seg = acc.length ? 'board' : 'people';
@@ -101,6 +102,7 @@ function boardHtml() {
 const NT = { rows: [], max: 0 };
 const NOTE_TEXT = { photos: n => `${n} asked to see your progress photos. Answer under Your coach.`, nudge: n => `${n} nudged you. Time to train!`, hype: n => `${n} sent you some hype`,
   challenge: (n, x) => (x.data && x.data.off ? `${n} ended your weekly challenge` : `${n} set a weekly challenge with you: ${clType(x.data && x.data.type).t}`) };
+NOTE_TEXT.coach_inv = n => `${n} wants to coach you. Have a look under Coach.`; NOTE_TEXT.client_new = n => `${n} is now your client`;
 NOTE_TEXT.routine = n => `${n} updated your plan`; NOTE_TEXT.trainer_ok = n => `${n} is now your coach`;
 const noteOk = n => typeof n.kind === 'string' && Object.hasOwn(NOTE_TEXT, n.kind); // only the kinds this app sends: never the sender's own wording
 const noteText = n => (noteOk(n) ? NOTE_TEXT[n.kind](frName(FR.profs[n.from_id] || TR.profs[n.from_id] || CH.profs[n.from_id]), n) : 'Something new');
@@ -110,7 +112,7 @@ async function loadNotes() {
   if (r.error || !session || uid() !== id) return;
   r.data = r.data.filter(noteOk); const fresh = r.data.filter(n => n.id > NT.max); NT.rows = r.data; clAdopt(r.data);
   if (fresh.length) { NT.max = Math.max(...fresh.map(n => n.id)); cacheSet('gymp.noteMax.' + id, NT.max); toast(fresh.length === 1 ? noteText(fresh[0]) : `${fresh.length} new notifications`, 3500); buzz(20); }
-  if (fresh.some(n => n.kind === 'coach_ok' || n.kind === 'coach_no')) loadTrainers();
+  if (fresh.some(n => ['coach_ok', 'coach_no', 'coach_inv', 'client_new', 'trainer_ok'].includes(n.kind))) loadTrainers();
   if (SF.admin && fresh.some(n => n.kind === 'report' || n.kind === 'coach_ask')) loadBox();
   if (fresh.some(n => n.kind === 'routine')) sync(); // my coach changed my plan: fetch it now
   frPaint();
@@ -208,7 +210,7 @@ document.addEventListener('click', e => {
   if (d.frview) return frViewSheet(d.frview);
 });
 document.addEventListener('keydown', e => { if (!appOff() && e.key === 'Enter' && e.target.id === 'frUser') { e.preventDefault(); frAdd(); } });
-const frRefresh = () => loadFriends().then(loadTrainers).then(() => { loadNotes(); loadChats(); if (CH.open) loadMsgs(); if (tab === 'friends' && FR.seg === 'board') loadBoard(); });
+const frRefresh = () => loadPro().then(loadFriends).then(loadTrainers).then(() => { loadNotes(); loadChats(); if (CH.open) loadMsgs(); if (tab === 'friends' && FR.seg === 'board') loadBoard(); });
 document.addEventListener('visibilitychange', () => { if (!appOff() && !document.hidden) frRefresh(); });
 addEventListener('online', () => { if (!appOff()) frRefresh(); });
 

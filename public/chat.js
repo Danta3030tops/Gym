@@ -8,7 +8,9 @@ const chProf = id => (id === uid() ? ME : FR.profs[id] || TR.profs[id] || CH.pro
 const chConv = id => CH.convs.find(c => c.id === id);
 const chOthers = c => (CH.mem[c.id] || []).filter(id => id !== uid());
 const chTitle = c => (c.kind === 'group' ? c.title || chOthers(c).map(id => frName(chProf(id)).split(' ')[0]).join(', ') || 'Group' : frName(chProf(chOthers(c)[0])));
-const chUnread = c => !!(c.last_text && CH.mine[c.id] && new Date(c.last_at) > new Date(CH.mine[c.id]));
+/* a group without Pro, or a coach chat while either of you has no Pro: it stays in the list, but can't be opened */
+const chLocked = c => (c.kind === 'group' ? !hasPro() : c.kind === 'coach' && !TR.rows.some(r => trOther(r) === chOthers(c)[0] && trLive(r)));
+const chUnread = c => !!(c.last_text && !chLocked(c) && CH.mine[c.id] && new Date(c.last_at) > new Date(CH.mine[c.id]));
 /* groups, 1-on-1 chats with people who are still friends, and 'coach' chats while the coach / client link stands */
 const chVisible = () => CH.convs.filter(c => { const o = chOthers(c)[0]; return c.kind === 'group' || (c.kind === 'dm' ? isFriend(o) : c.kind === 'coach' && trLinked(o)); }).sort((a, b) => new Date(b.last_at) - new Date(a.last_at));
 const chInbox = () => chVisible().filter(c => c.kind === 'coach' && trIsClient(chOthers(c)[0])); // a coach's chats with clients: shown in Clients → Inbox
@@ -44,9 +46,9 @@ const loadChatsSoon = () => { clearTimeout(CH.t); CH.t = setTimeout(loadChats, 4
 
 /* ---------- conversation list ---------- */
 function chRowHtml(c) {
-  const grp = c.kind === 'group', un = chUnread(c);
+  const grp = c.kind === 'group', un = chUnread(c), lk = chLocked(c);
   return `<div class="edrow frow cvrow${un ? ' unread' : ''}" data-chopen="${esc(c.id)}">${grp ? '<div class="lv-av" style="--pc:var(--fill)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--txt)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.900 1.900 6.500 5.500M16 5.200a3 3 0 0 1 0 5.700M18 14.800c2 .7 3.200 2.400 3.600 5.200"/></svg></div>' : frAv(chProf(chOthers(c)[0]))}
-    <div class="edn"><b>${esc(chTitle(c))}${c.kind === 'coach' && !trIsClient(chOthers(c)[0]) ? ' · Coach' : ''}</b><span>${esc(grp && c.last_text && chOthers(c).some(sfBlocked) ? 'Tap to see messages' : c.last_text || 'No messages yet')}</span></div><span class="chwhen">${c.last_text ? esc(frAgo(c.last_at)) : ''}</span>${un ? '<i class="chdot"></i>' : ''}</div>`;
+    <div class="edn"><b>${esc(chTitle(c))}${c.kind === 'coach' && !trIsClient(chOthers(c)[0]) ? ' · Coach' : ''}</b><span>${lk ? (hasPro() ? 'Paused for now' : 'Comes with Pro') : esc(grp && c.last_text && chOthers(c).some(sfBlocked) ? 'Tap to see messages' : c.last_text || 'No messages yet')}</span></div><span class="chwhen">${lk ? PLATE : c.last_text ? esc(frAgo(c.last_at)) : ''}</span>${un ? '<i class="chdot"></i>' : ''}</div>`;
 }
 function chatsHtml() {
   const list = chFriendsSide(), fr = friendList().length;
@@ -80,8 +82,15 @@ async function chMakeGroup() {
 }
 
 /* ---------- one conversation ---------- */
+function chLockSheet(c) {
+  const o = c.kind === 'group' ? null : chProf(chOthers(c)[0]);
+  if (o && hasPro()) return toast(`${frName(o)} isn’t on Pro right now, so this chat is paused.`, 3500);
+  if (o) return proSheet(ME.role === 'trainer' ? 'clients' : 'coach');
+  openSheet(`<h3>${esc(chTitle(c))}</h3><div class="sub">${(CH.mem[c.id] || []).length} people. Group chats come with Pro. Your messages are saved, and you can leave whenever you like.</div>
+    <button class="btn acc" data-pro="groups">Unlock with Pro</button><button class="btn ghost" data-chleave="${esc(c.id)}" style="color:var(--bad)">Leave group</button>`);
+}
 function openChat(cid) {
-  if (!chConv(cid)) return; CH.open = cid; CH.msgs = []; CH.mloaded = false; FR.seg = 'chats'; CH.back = tab !== 'friends' ? tab : null; // the thread shows in the Friends tab; Back returns to where it was opened
+  if (!chConv(cid)) return; if (chLocked(chConv(cid))) return chLockSheet(chConv(cid)); CH.open = cid; CH.msgs = []; CH.mloaded = false; FR.seg = 'chats'; CH.back = tab !== 'friends' ? tab : null; // the thread shows in the Friends tab; Back returns to where it was opened
   if (tab !== 'friends') showTab('friends'); else renderFriends();
   window.scrollTo(0, document.documentElement.scrollHeight); loadMsgs();
 }
@@ -113,7 +122,7 @@ function threadHtml() {
       <button class="mb" data-chmsg="${esc(String(m.id))}"><span>${esc(m.body || '').replace(/\n/g, '<br>')}</span></button><small>${chTime(m.created_at)}${m.failed ? ' · ⚠️ Not sent, tap to try again' : m.tmp ? ' · Sending…' : ''}</small></div>`;
   }).join('');
   hero('friends', { raw: `<div class="chead"><button class="cbtn" data-chback aria-label="Back to chats">${CHEV}</button><div class="chttl"${grp ? ' data-chinfo' : o ? ` data-sfperson="${esc(o.id)}"` : ''}><h2>${esc(chTitle(c))}</h2><div class="sub">${grp ? n + (n === 1 ? ' person' : ' people') + ', tap for details' : '@' + esc(o ? o.username : '')}</div></div></div>` });
-  return `<div class="chatlist" id="chList">${body}</div>
+  return `<div class="chatlist" id="chList">${body}</div>${c.kind === 'dm' && !hasPro() && msgsLeft() <= 5 ? `<button class="msgleft" data-pro="msgs">${msgsLeft() ? `${msgsLeft()} free message${msgsLeft() === 1 ? '' : 's'} left today` : 'No free messages left today'}</button>` : ''}
     <div class="chatbar"><textarea id="chIn" rows="1" maxlength="2000" placeholder="Message…" enterkeyhint="send"></textarea><button class="send" data-chsend aria-label="Send" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>`;
 }
 /* called by renderFriends when a conversation is open */
@@ -126,14 +135,17 @@ function renderThread() {
 function chUpd() { const b = document.querySelector('[data-chsend]'), ta = $('chIn'); if (!b || !ta) return; b.disabled = !ta.value.trim(); ta.style.height = 'auto'; ta.style.height = Math.min(120, ta.scrollHeight) + 'px'; }
 async function sendChat(text) {
   const ta = $('chIn'), cid = CH.open, body = (text != null ? text : ta ? ta.value : '').trim().slice(0, 2000); if (!body || !cid) return;
-  if (chOffline()) return;
+  if (chOffline()) return; const count = !hasPro() && (chConv(cid) || {}).kind === 'dm'; if (count && !msgsLeft()) return proSheet('msgs');
   if (text == null && ta) { ta.value = ''; chUpd(); }
   const tmp = { id: 'tmp' + Date.now() + Math.random(), conv_id: cid, sender: uid(), body, created_at: new Date().toISOString(), tmp: true };
   CH.msgs.push(tmp); renderFriends();
   const r = await sb.from('app_messages').insert({ conv_id: cid, sender: uid(), body }).select().single().then(r => r, e => ({ error: e }));
   const i = CH.msgs.indexOf(tmp);
-  if (r.error || !r.data) { tmp.tmp = false; tmp.failed = true; }
+  if (r.error && /daily limit/.test(r.error.message || '') && i >= 0) { // the database counted 20 already, maybe from another phone: give the words back
+    CH.msgs.splice(i, 1); PRO.s.sent = proLim('msgs', 20); PRO.day = jmDay(); const t2 = $('chIn'); if (t2 && !t2.value) t2.value = body; proSheet('msgs');
+  } else if (r.error || !r.data) { tmp.tmp = false; tmp.failed = true; if (/needs pro/.test((r.error || {}).message || '')) loadPro(); }
   else {
+    if (count) { PRO.s.sent = (PRO.day === jmDay() ? +PRO.s.sent || 0 : 0) + 1; PRO.day = jmDay(); }
     if (i >= 0) { if (CH.msgs.some(m => m.id === r.data.id)) CH.msgs.splice(i, 1); else CH.msgs[i] = r.data; } // realtime may have delivered it first
     const c = chConv(cid); if (c) { c.last_at = r.data.created_at; c.last_text = body.slice(0, 120); CH.mine[cid] = new Date(new Date(c.last_at).getTime() + 1).toISOString(); }
   }
@@ -187,8 +199,8 @@ async function chAdd(pid) {
   if (r.error) return toast('Couldn’t add them. Try again in a moment.', 3500);
   toast(`${frName(FR.profs[pid])} added`); await loadChats(); if (CH.open === cid) chInfoSheet();
 }
-async function chLeave() {
-  const cid = CH.open; if (!cid || chOffline()) return;
+async function chLeave(id) {
+  const cid = id || CH.open; if (!cid || chOffline()) return;
   const { error } = await sb.from('app_members').delete().eq('conv_id', cid).eq('user_id', uid()).then(r => r, e => ({ error: e }));
   if (error) return toast('Couldn’t leave the group. Try again in a moment.', 3500);
   closeSheet(); CH.convs = CH.convs.filter(c => c.id !== cid); CH.open = null; toast('You left the group'); renderFriends(); loadChats();
@@ -207,7 +219,7 @@ document.addEventListener('click', e => {
   if (d.chmsg) return chMsgSheet(d.chmsg);
   if (d.chrename !== undefined) return chRename();
   if (d.chadd) return chAdd(d.chadd);
-  if (d.chleave !== undefined) return chLeave();
+  if (d.chleave !== undefined) return chLeave(d.chleave);
   if (d.chinfo !== undefined) return chInfoSheet();
 });
 document.addEventListener('input', e => { if (e.target.id === 'chIn') chUpd(); });

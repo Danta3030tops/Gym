@@ -76,7 +76,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--txt)!important}
 /* ---------- buttons ---------- */
 button:focus-visible{outline:3px solid var(--txt);outline-offset:2px}#top button:focus-visible{outline-color:var(--onacc);outline-offset:-4px}
 .btn,.au-go{min-height:52px;border:0;border-radius:16px;background:var(--fill);color:var(--txt);font-size:17px;font-weight:700;padding:12px 16px}
-.btn.acc,.au-go{background:var(--btn);color:var(--btnt)}.btn.ghost{background:none}.btn.big{min-height:58px;border-radius:18px;font-size:20px;margin:0 0 12px}
+a.au-go{display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}.btn.acc,.au-go{background:var(--btn);color:var(--btnt)}.btn.ghost{background:none}.btn.big{min-height:58px;border-radius:18px;font-size:20px;margin:0 0 12px}
 .chip{min-height:44px;padding:0 16px;border:0;background:var(--fill);font-size:16px;font-weight:600}
 .chip.acc,.chip.on{background:var(--btn);color:var(--btnt)}
 .cbtn{width:44px;height:44px;border:0;background:var(--fill);border-radius:14px}
@@ -222,7 +222,7 @@ html[data-mode] nav .navpill{top:-1px;height:4px;background:none;border-radius:0
 
 /* ---------- the 3D people (body.js) ---------- */
 [data-anim] canvas,.pfig canvas,.wufig canvas,[data-side] canvas{display:block;width:100%;height:100%}
-.bigfig,html[data-mode] .bigfig{height:min(46vh,380px);touch-action:pan-y;cursor:grab}
+.bigfig,html[data-mode] .bigfig{height:min(46vh,380px);touch-action:pan-y;cursor:grab}.bigfig canvas{border-radius:inherit}
 .pfig,.wufig{touch-action:pan-y}
 .card.ex .thumb canvas,.pfig canvas,.wufig canvas,[data-side] canvas{-webkit-mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000)}
 .body3{display:grid;grid-template-columns:1fr 1fr;gap:4px;max-width:430px;margin:0 auto}
@@ -242,3 +242,17 @@ body:not(:has(#t-workout.on)) #effort{display:none}
 #pacer .pbtns button{padding-left:8px;padding-right:8px;white-space:nowrap}
 #sheet .fld+.fld{margin-top:12px}#sheet .grid2>.fld+.fld{margin-top:0}
 @media(max-width:374px){#rest{padding-left:12px;padding-right:8px}#rest .in{gap:8px}#rest .t{font-size:31px;min-width:70px}#rest .l small{font-size:13px}.sess{gap:7px;padding:10px}.ss-ring{width:32px;height:32px}.ss-t b{font-size:21px}.ss-t span{font-size:13px}.hrow .chip{padding:0 12px}.hrow .row{gap:6px}.stat{padding:10px 4px}.stats[style*="repeat(4"] b{font-size:19px}.strow{grid-template-columns:1fr 60px 68px}.spark{width:60px}}
+
+/* ---------- free and Pro (pro.js) ---------- */
+.lockp{width:48px;height:48px;flex:none}.lockp circle{fill:var(--acc)}.lockp path{fill:var(--onacc)}.lockp .rim{fill:none;stroke:var(--onacc);stroke-width:1.6;opacity:.3}
+.proh{display:flex;align-items:center;gap:14px}.proh>div{min-width:0}.proh h3{margin:0;text-wrap:balance}.proh .sub,.proh .muted{margin:3px 0 0}
+.lockc .btn{margin-top:16px}
+.lockb{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:16px}.lockbi{flex:1;min-width:0;filter:blur(9px);opacity:.75;pointer-events:none;user-select:none}.lockb>.chip{position:absolute}
+.prosh .proh{padding-right:44px}.prosh .btn{margin-top:10px}.prow1{font-size:17px;line-height:1.4;margin:18px 0 0;text-wrap:pretty}
+.probits{list-style:none;margin:14px 0 0;padding:0}.probits li{display:flex;gap:12px;padding:7px 0;font-size:16px;line-height:1.35;color:var(--mut)}.probits b{color:var(--txt)}.probits .ck{color:var(--acc2);margin-top:1px}
+.propr{margin:16px 0 6px;padding:16px;border-radius:18px;background:var(--fill);font-size:17px;font-weight:600}.propr>div>b{font-size:34px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.propr .muted{font-weight:400;margin-top:4px;color:var(--txt);opacity:.8}
+.propr .prof{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-weight:500}.propr .prof{text-wrap:balance}.propr .prof b{font-size:20px}
+.prol{display:block;min-height:44px;margin-top:6px;text-align:left;font-size:16px;font-weight:600;line-height:1.35;color:var(--txt);text-decoration:underline;text-underline-offset:4px}
+.trinv .edn b{white-space:normal}.trdeal{margin:12px 0 0;font-size:17px;line-height:1.4}.trdeal b{font-size:20px}
+.msgleft{display:block;width:100%;min-height:40px;font-size:15px;font-weight:600;color:var(--mut);text-align:center}
+.chwhen .lockp{width:26px;height:26px;display:block}

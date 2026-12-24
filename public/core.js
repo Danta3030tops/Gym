@@ -1,6 +1,7 @@
 /* Public Gym app: shared helpers, theme, local state. Loaded first. */
 'use strict';
 const $ = id => document.getElementById(id);
+const WEB = () => (window.SpottApp && window.SpottApp.web) || location.origin + location.pathname; // the website's address, for links people get by email or share. The iPhone app (ios/) runs from its own files, so it names the website here
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let toastT;
 function toast(msg, ms = 2600) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
