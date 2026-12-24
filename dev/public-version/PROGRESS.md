@@ -62,6 +62,26 @@ Status values: `todo`, `in progress`, `done`.
 
 (newest first)
 
+### 24 Dec 2026 — Spott for iPhone, first version, on branch `spott-ios`
+
+`ios/` holds a small Swift app around Spott's own files (see `ios/README.md`). Checked in the iPhone 18 Pro simulator with made-up people: opening, sign-in screen, logging sets, data kept after an update, 3D figure, keep awake, backup through the share sheet, rest timer in the Dynamic Island and on the Lock Screen, "Rest is up" notification. In `public/`: `WEB()` in `core.js` for links people share, the Apple Health note and the "Spott has moved" notice are hidden inside the app, rounded corners on the big figure.
+
+The two libraries the website gets from the internet are inside the app (`ios/web/lib`, same fingerprints as in `index.html` and `app.js`), so it opens with no connection: tested with every outside call cut off.
+
+**First day on a real iPhone (24 Dec):** installed with a free Apple account (works 7 days). Signing up in the app sent the confirmation link to the website, which then started setup in the browser. Now the app waits on the "Check your email" screen, signs in by itself once the email is confirmed (`waitConfirm` / `tryConfirm` in `auth.js`, password only in memory) and setup starts there. Links in emails asked for in the app end in `?app=1`: the website then only says what happened, with an Open Spott button (`spottfitness://`, `ios/Config/Spott-Info.plist`), and doesn't sign the browser in. Supabase keeps `?app=1` because the address is on the same site as the Site URL, so no settings change. The website half went live with v24. Test: `dev/tests/smoke-mail.py`.
+
+Not done: more on a real iPhone, camera and photo picking, Coach Bigz's voice, chat with a real account, notifications from other people (push), Apple Health, App Store pages. Open for the owner: how Pro is paid for in the iPhone app (Apple wants in-app purchase for unlocking features, and no codes that unlock them, so the preregister code box needs a decision too).
+
+### 24 Dec 2026 — free and Pro (v24), live but switched off
+Branch `spott-pro-split`. The owner said yes to the list below the same day. Nothing shows until the owner runs `supabase-public-update-7.sql` and then `select app_pro_switch(true);`. Admins can look first: Settings → Spott admin → "See Spott as" (their own account only). `select app_give_pro('username', 30);` gives somebody Pro days.
+- Everyone new has 7 days of all of Pro. People who were here before start theirs the day Pro is switched on. An approved coach's days start again on approval.
+- Free: every workout logged, 4 weeks of history, 20 messages a day to friends (midnight Jamaica), one progress photo a month, joining challenges, friends, leaderboards, nudges, 3D figures, Coach Bigz, exports. Always free: blocking, reporting, leaving a group or a coach, deleting the account.
+- Pro: all history, graphs, records, 1-rep max, muscle map, plan generator and weight suggestions, supersets, plate calculator, effort rating, the whole Fuel tab, measurements and photo compare, group chats, coaching and coach chat, starting challenges, colour, monthly recap.
+- Coach: invites by username or link (`?c=`). A free lifter sees the invite with the lower price; saying yes is remembered (`app_trainers.wanted`) and they're connected once Pro starts. A link only works while both sides have Pro; otherwise it sleeps (`app_my_links`), nothing is deleted.
+- Enforced by the database: who has Pro, messages and their daily count, groups, coaching, challenges. On screen only: what lives on the phone (graphs, old weeks, photos, food, plates).
+- The limits are one row in `app_pro_config`, prices in `app_prereg_config`: changing them needs no app update.
+- Not built: paying (`proPay()` in `pro.js` is the place, `app_checkout` in the database is ready), yearly prices. "Saved routines" from the list has nothing to limit: Spott keeps one plan per person.
+
 ### 22 Dec 2026 — new look (v18), live as a test
 
 Warm ink on cream, flat cards, no glass or glow; dark mode is the same palette turned over. New files `look.css` and `look.js`; every tab now fills one shared orange header through `hero()` instead of drawing its own title row. The workout screen shows one exercise at a time (swipe, Next, or "All exercises"), and the exercise count, warm-up, streaks and "finish early" moved to that sheet. Ticking a set sends a plate up to the bar in the header; finishing the day shows a full-screen moment built from the wordmark. No data or database changes: the saved "Orange" is still `#ff9f0a` and is drawn as `#ff6a00`.
