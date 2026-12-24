@@ -3,13 +3,19 @@
    Covers: auth (sign up / in / out, reset, update), rpc app_username_free, and a generic table API
    (select / insert / upsert / update / delete with eq, neq, in, order, limit, single, maybeSingle).
    plus the chat rpcs (app_open_chat, app_new_group, app_group_add, app_group_rename) and the message trigger.
+   smoke-pro.py adds a mock_pro row to switch on free and Pro.
    It does NOT enforce row level security and has no realtime: extend it as later milestones need. */
 (function () {
   window.GYM_PUBLIC_CONFIG = { supabaseUrl: 'https://mock.supabase.co', supabaseAnonKey: 'mock-publishable-key-0123456789' };
   const KEY = 'mockp.db', PK = { app_profiles: 'id', app_state: 'user_id', app_routines: 'user_id', app_public: 'user_id', app_coaches: 'user_id' };
-  const load = () => JSON.parse(localStorage.getItem(KEY) || '{"users":[],"t":{},"seq":1}'), save = d => localStorage.setItem(KEY, JSON.stringify(d));
+  const load = () => { const d = JSON.parse(localStorage.getItem(KEY) || '{"users":[],"t":{},"seq":1}'); if (window.__proAll && !d.t.mock_pro) d.t.mock_pro = [{ on: true, all: true, price: { lifter: 1000, coached: 650, trainer: 4000, currency: 'JMD' } }]; return d; }, save = d => localStorage.setItem(KEY, JSON.stringify(d));
   const uuid = () => crypto.randomUUID(), now = () => new Date().toISOString();
   const USER_RE = /^[a-z0-9_.]{3,20}$/;
+  /* supabase-public-update-7.sql (free and Pro): only there when the test puts a row in the mock_pro table: { on, price, u: { userId: { paid, trial } }, view: { userId: 'free' }, sent: { userId: n }, tok: { userId: token } } */
+  const proRow = d => (d.t.mock_pro || [])[0], proOnFor = (d, u) => { const c = proRow(d); return !!c && (c.on || !!(c.view || {})[u]); };
+  const proU = (c, u) => (c.u || {})[u] || { [c.all ? 'paid' : 'trial']: new Date(Date.now() + 7 * 864e5).toISOString() }; // all: everyone has paid (smoke-public.py with PRO=1). Otherwise someone new is in their free days
+  const proHas = (d, u) => { const c = proRow(d); if (!proOnFor(d, u)) return true; const v = (c.view || {})[u], x = proU(c, u); return v ? v !== 'free' : Math.max(Date.parse(x.paid || 0) || 0, Date.parse(x.trial || 0) || 0) > Date.now(); };
+  const proNote = (d, to, from, kind) => (d.t.app_notes = d.t.app_notes || []).push({ id: d.seq++, user_id: to, from_id: from, kind, body: '', data: {}, read: false, created_at: new Date().toISOString() });
   window.supabase = { createClient(url, key, opts) {
     const sk = (opts && opts.auth && opts.auth.storageKey) || 'mock-auth', subs = [];
     const getS = () => JSON.parse(localStorage.getItem(sk) || 'null');
@@ -21,7 +27,7 @@
         if (d.users.some(u => u.email === email)) return { data: {}, error: { message: 'User already registered' } };
         const profs = d.t.app_profiles = d.t.app_profiles || [];
         if (!USER_RE.test(un) || profs.some(p => p.username === un)) return { data: {}, error: { message: 'Database error saving new user' } };
-        const u = { id: uuid(), email, password, meta }; d.users.push(u);
+        const u = { id: uuid(), email, password, meta }; if (window.__mockConfirmEmail) u.unconfirmed = true; d.users.push(u); window.__mailTo = options && options.emailRedirectTo;
         profs.push({ id: u.id, username: un, display_name: meta.display_name || un, role: meta.role === 'trainer' ? 'trainer' : 'user', color: meta.color || '#ff9f0a', bio: '', avatar: '', created_at: now() });
         save(d);
         if (window.__mockConfirmEmail) return { data: { user: mk(u).user, session: null }, error: null };
@@ -30,13 +36,14 @@
       async signInWithPassword({ email, password }) {
         const u = load().users.find(x => x.email === email && x.password === password);
         if (!u) return { data: {}, error: { message: 'Invalid login credentials' } };
+        if (u.unconfirmed) return { data: {}, error: { message: 'Email not confirmed' } };
         const s = mk(u); setS(s, 'SIGNED_IN'); return { data: { user: s.user, session: s }, error: null };
       },
       async setSession({ access_token }) { const u = load().users.find(x => 't-' + x.id === access_token); if (!u) return { data: {}, error: { message: 'bad token' } }; const s = mk(u); setS(s, 'SIGNED_IN'); return { data: { user: s.user, session: s }, error: null }; },
       async signOut(o) { if (o && o.scope === 'others') { window.__othersOut = true; return { error: null }; } setS(null, 'SIGNED_OUT'); return { error: null }; },
       async getSession() { return { data: { session: getS() } }; },
       onAuthStateChange(cb) { subs.push(cb); return { data: { subscription: { unsubscribe() { } } } }; },
-      async resetPasswordForEmail() { return { data: {}, error: null }; },
+      async resetPasswordForEmail(e, o) { window.__mailTo = o && o.redirectTo; return { data: {}, error: null }; },
       async updateUser({ password }) { const d = load(), s = getS(), u = s && d.users.find(x => x.id === s.user.id); if (!u) return { error: { message: 'Not signed in' } }; if (password) u.password = password; save(d); return { data: { user: s.user }, error: null }; }
     };
     async function rpc(name, args) {
@@ -96,6 +103,28 @@
         if (name === 'app_admin_suspend') { cut('mock_banned', b => b.id === args.p); return ok(null); }
         if (name === 'app_delete_me') { if (window.__mockFiles && window.__mockFiles.length) return no('files left'); d.users = d.users.filter(u => u.id !== me); for (const t of Object.keys(d.t)) cut(t, x => [x.id, x.user_id, x.sender, x.requester, x.addressee, x.client, x.trainer, x.from_id].includes(me)); return ok(null); }
       }
+      if (proRow(d) && /^app_(pro_|my_links|coach_(invite|link|open|yes|unwant))/.test(name)) {
+        const c = proRow(d), v = (c.view || {})[me] || '', x = proU(c, me), admin = T('app_admins').some(a => a.user_id === me), ok7 = u => { const k = T('app_coaches').find(q => q.user_id === u); return !!k && k.status === 'approved'; };
+        const link = (a, b) => T('app_trainers').find(r => r.client === a && r.trainer === b), who = u => T('app_profiles').find(p => p.id === u) || {}, add = r => { T('app_trainers').push({ id: d.seq++, photos: 'no', wanted: false, created_at: now(), ...r }); return T('app_trainers')[T('app_trainers').length - 1]; };
+        if (name === 'app_pro_mine') return ok(!proOnFor(d, me) ? { on: false, admin } : { on: true, admin, live: c.on, view: v || null, pro: proHas(d, me), paid_until: v === 'pro' ? new Date(Date.now() + 30 * 864e5).toISOString() : v ? null : x.paid || null, plan: '', trial_end: v === 'trial' ? new Date(Date.now() + 5 * 864e5).toISOString() : v ? new Date(Date.now() - 864e5).toISOString() : x.trial || null, days: 7, now: now(), msgs: 20, weeks: 4, photos: 1, sent: (c.sent || {})[me] || 0, price: c.price });
+        if (name === 'app_pro_try') { if (!admin) return no('not allowed'); c.view = c.view || {}; if (args.v) c.view[me] = args.v; else delete c.view[me]; return ok(null); }
+        if (name === 'app_my_links') return ok(T('app_trainers').filter(r => r.status === 'accepted' && (r.client === me || r.trainer === me)).map(r => ({ id: r.id, live: proHas(d, r.client) && proHas(d, r.trainer) })));
+        if (name === 'app_coach_invite') {
+          if (!ok7(me)) return ok({ error: 'approve' }); if (!proHas(d, me)) return ok({ error: 'pro' }); const p = T('app_profiles').find(q => q.username === args.u); if (!p) return ok({ error: 'none' }); if (p.role === 'trainer') return ok({ error: 'coach' });
+          const r = link(p.id, me); if (r && r.status === 'accepted') return ok({ error: 'have' }); if (r && r.status === 'invited') return ok({ error: 'sent' }); if (!r) { add({ client: p.id, trainer: me, status: 'invited' }); proNote(d, p.id, me, 'coach_inv'); }
+          return ok({ ok: 'invited', name: p.display_name });
+        }
+        if (name === 'app_coach_link') { if (!ok7(me)) return ok({ error: 'approve' }); if (!proHas(d, me)) return ok({ error: 'pro' }); c.tok = c.tok || {}; if (args.fresh || !c.tok[me]) c.tok[me] = uuid().replace(/-/g, ''); return ok({ tok: c.tok[me] }); }
+        if (name === 'app_coach_open') {
+          const t = Object.keys(c.tok || {}).find(u => c.tok[u] === args.tok); if (!t) return ok({ error: 'bad' }); if (t === me) return ok({ error: 'self' }); if (who(me).role === 'trainer') return ok({ error: 'coach' });
+          let r = link(me, t); if (r && r.status === 'accepted') return ok({ error: 'have' }); if (!r) r = add({ client: me, trainer: t, status: 'invited' }); r.status = 'invited'; return ok({ ok: r.id, coach: t });
+        }
+        if (name === 'app_coach_yes') {
+          const r = T('app_trainers').find(q => q.id === args.link && q.client === me && q.status === 'invited'); if (!r) return ok({ error: 'gone' }); if (T('app_trainers').some(q => q.client === me && q.status === 'accepted')) return ok({ error: 'have' }); if (!proHas(d, r.trainer)) return ok({ error: 'coach' });
+          T('app_trainers').forEach(q => { if (q.client === me) q.wanted = q === r; }); if (!proHas(d, me)) return ok({ error: 'pro' }); r.status = 'accepted'; r.wanted = false; proNote(d, r.trainer, me, 'client_new'); return ok({ ok: true });
+        }
+        if (name === 'app_coach_unwant') { T('app_trainers').forEach(q => { if (q.client === me) q.wanted = false; }); return ok(null); }
+      }
       return { data: null, error: { message: 'mock: unknown rpc ' + name } };
     }
     function from(t) {
@@ -105,6 +134,7 @@
         const d = load(), rows = d.t[t] = d.t[t] || [], pk = PK[t] || 'id'; let out;
         if (q.op === 'select') out = rows.filter(match);
         else if (q.op === 'insert' || q.op === 'upsert') {
+          if (t === 'app_messages' && proRow(d)) [].concat(q.payload).forEach(r => { const c = proRow(d), k = ((d.t.app_convs || []).find(v => v.id === r.conv_id) || {}).kind; if (proHas(d, r.sender)) return; if (k !== 'dm') throw { message: 'needs pro' }; c.sent = c.sent || {}; if ((c.sent[r.sender] || 0) >= 20) throw { message: 'daily limit' }; c.sent[r.sender] = (c.sent[r.sender] || 0) + 1; });
           out = [].concat(q.payload).map(r => {
             r = { ...r }; if (r[pk] == null) r[pk] = d.seq++; if (!r.created_at) r.created_at = now();
             const i = rows.findIndex(x => x[pk] === r[pk]);
@@ -115,7 +145,7 @@
             const c = (d.t.app_convs || []).find(v => v.id === r.conv_id); if (c) { c.last_at = r.created_at; c.last_text = String(r.body || (r.photo ? '📷 Photo' : '')).slice(0, 120); }
             const mb = (d.t.app_members || []).find(x => x.conv_id === r.conv_id && x.user_id === r.sender); if (mb) mb.last_read = r.created_at;
           });
-        } else if (q.op === 'update') { out = rows.filter(match); out.forEach(r => Object.assign(r, q.payload)); }
+        } else if (q.op === 'update') { out = rows.filter(match); out.forEach(r => { Object.assign(r, q.payload); if (t === 'app_trainers' && r.status === 'accepted' && proRow(d) && !proHas(d, r.client)) { r.status = 'invited'; r.wanted = true; proNote(d, r.client, r.trainer, 'coach_inv'); } }); }
         else if (q.op === 'delete') { out = rows.filter(match); d.t[t] = rows.filter(r => !match(r)); }
         if (q.op !== 'select') save(d);
         out = JSON.parse(JSON.stringify(out));

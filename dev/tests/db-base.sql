@@ -1,8 +1,8 @@
 -- Stand-ins for what Supabase provides (sign-in tables, storage, roles), so Spott's database scripts can be tested on a plain Postgres.
--- Used by db-prereg.mjs. A signed-in person is set_config('request.uid', their id) plus "set role authenticated".
+-- Used by db-prereg.mjs and db-pro.mjs. A signed-in person is set_config('request.uid', their id) plus "set role authenticated".
 create role anon; create role authenticated; create role service_role bypassrls;
 create schema auth; create schema storage; create schema if not exists extensions;
-create table auth.users(id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}', banned_until timestamptz);
+create table auth.users(id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}', banned_until timestamptz, created_at timestamptz default now());
 create table auth.sessions(id uuid primary key default gen_random_uuid(), user_id uuid references auth.users(id) on delete cascade, created_at timestamptz default now());
 create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('session_id', nullif(current_setting('request.sid', true),'')) $$;
 create schema realtime; create table realtime.messages(id bigint generated always as identity, topic text, extension text, payload jsonb); alter table realtime.messages enable row level security;

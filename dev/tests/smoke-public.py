@@ -3,7 +3,8 @@ Run from the repo root (same setup as smoke.py):
   python3 -m http.server 8765 &
   python3 dev/tests/smoke-public.py
 mock-public.js replaces window.supabase and sets the config, so nothing touches a real database.
-No fixed sleeps: every step waits for what it expects (until / has), so a slow machine only makes it slower, never flaky."""
+No fixed sleeps: every step waits for what it expects (until / has), so a slow machine only makes it slower, never flaky.
+PRO=1 runs all of it again with free and Pro switched on and everybody on Pro: nothing may be missing for them."""
 import os, time, re, base64
 from playwright.sync_api import sync_playwright
 here = os.path.dirname(os.path.abspath(__file__)); mock = open(os.path.join(here, 'mock-public.js')).read()
@@ -11,7 +12,7 @@ URL = 'http://localhost:8765/public/'
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] if os.uname().sysname == 'Darwin' else [])  # the 3D people on the graphics chip: minutes faster on a Mac
     ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, service_workers='block', color_scheme='dark')
-    ctx.add_init_script(mock); ctx.route('**/@supabase/**', lambda r: r.abort())
+    ctx.add_init_script(mock + (';window.__proAll = true' if os.environ.get('PRO') else '')); ctx.route('**/@supabase/**', lambda r: r.abort())
     def serve(route):  # python's http.server resets connections when ~15 scripts arrive at once; fetch again instead of loading a half-broken page
         for _ in range(5):
             try: return route.fulfill(response=route.fetch())
